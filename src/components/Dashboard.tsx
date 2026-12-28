@@ -5,6 +5,7 @@ import { formatDate, getMacroTargets, getTodayQuote, waterGoal, getBMI } from '.
 import { generateEnergyPlan, getMuscleRecovery } from '../utils/insights'
 import { getProteinHelp } from '../utils/api'
 import { syncWhoop } from '../lib/whoopSync'
+import CalorieGoalSettings from './CalorieGoalSettings'
 import type { WhoopData, WhoopDayHistory, ActivityLog } from '../types'
 
 const BodyScanScreen = lazy(() => import('./BodyScanScreen'))
@@ -434,20 +435,11 @@ function ProteinTrackerCard() {
   )
 }
 
-// ── Adaptive TDEE Card (light) ─────────────────────────────────────────────
-function AdaptiveTDEECard() {
-  const profile      = useStore((s) => s.profile)
+// ── Kalorienziel mit Einstellungen ─────────────────────────────────────────────
+function CalorieGoalCard() {
   const [open, setOpen] = useState(false)
-
-  const base           = useStore((s) => s.getWhoopBaseBurn())
+  const hasWhoop       = useStore((s) => s.getWhoopBaseBurn() !== null)
   const adaptiveTarget = useStore((s) => s.getDailyCalorieTarget())
-  const hasWhoop       = base !== null
-  const diff           = adaptiveTarget - (base ?? 0)
-
-  const wt  = Number(profile?.weight)||75, ht = Number(profile?.height)||175, ag = Number(profile?.age)||25
-  const bmr = profile?.gender === 'male' ? 10*wt+6.25*ht-5*ag+5 : 10*wt+6.25*ht-5*ag-161
-  const mlt: Record<string, number> = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725, very_active:1.9 }
-  const formulaTarget = Math.round(bmr * (mlt[profile?.activityLevel ?? 'moderate'] ?? 1.55))
 
   return (
     <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' }}>
@@ -456,9 +448,9 @@ function AdaptiveTDEECard() {
           <Brain size={18} style={{ color: C.primary }} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ color: C.text, fontSize: 15, fontWeight: 500 }}>Adaptives Kalorienziel</p>
+          <p style={{ color: C.text, fontSize: 15, fontWeight: 500 }}>Kalorienziel</p>
           <p style={{ color: C.secondary, fontSize: 12 }}>
-            {hasWhoop ? `${adaptiveTarget} kcal · Whoop-basiert` : 'Formel-basiert'}
+            {adaptiveTarget.toLocaleString('de')} kcal · {hasWhoop ? 'aus Whoop berechnet' : 'geschätzt'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -467,29 +459,8 @@ function AdaptiveTDEECard() {
       </button>
 
       {open && (
-        <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', border: `1px solid ${C.border}` }}>
-            {hasWhoop ? (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center' }}>
-                {[
-                  { v: base, l: 'Verbrauch' },
-                  { v: Math.abs(diff), l: diff > 0 ? 'Überschuss' : 'Defizit' },
-                  { v: adaptiveTarget, l: 'Ziel' },
-                ].map(({ v, l }) => (
-                  <div key={l}>
-                    <p style={{ color: C.text, fontSize: 18, fontWeight: 600 }}>{v}</p>
-                    <p style={{ color: C.tertiary, fontSize: 10 }}>{l} kcal</p>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p style={{ color: C.secondary, fontSize: 13, textAlign: 'center' }}>
-                Formel-TDEE: <strong style={{ color: C.text }}>{formulaTarget} kcal</strong>
-              </p>
-            )}
-            {hasWhoop && <p style={{ color: C.tertiary, fontSize: 11, textAlign: 'center', marginTop: 6 }}>Verbrauch: gestern laut Whoop, sonst Schnitt der letzten Tage</p>}
-          </div>
-
+        <div style={{ padding: '4px 16px 16px' }}>
+          <CalorieGoalSettings />
         </div>
       )}
     </div>
@@ -546,24 +517,10 @@ export default function Dashboard() {
   const carbs    = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.carbs    ?? 0), 0), [todayFoods])
   const burned   = useMemo(() => todayActs.reduce((s, a) => s + a.caloriesBurned, 0) + (whoopSteps === null ? Math.round(stepsToday * 0.04) : 0), [todayActs, stepsToday, whoopSteps])
 
-  const target = useMemo(() => {
-    if (!profile) return 2000
-    const w = Number(profile.weight)||75, h = Number(profile.height)||175, a = Number(profile.age)||25
-    const bmr = profile.gender === 'male' ? 10*w+6.25*h-5*a+5 : 10*w+6.25*h-5*a-161
-    const m: Record<string,number> = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725, very_active:1.9 }
-    const tdee = bmr * (m[profile.activityLevel]??1.55)
-    const wks  = Number(profile.targetWeeks)||12
-    const delta = (w-(Number(profile.targetWeight)||w))*7700/wks
-    if (profile.goal==='lose') return Math.max(1200, Math.round(tdee-delta/7))
-    if (profile.goal==='gain') return Math.round(tdee+Math.abs(delta)/7)
-    return Math.round(tdee)
-  }, [profile])
-
-  const macroT = useMemo(() => getMacroTargets(target), [target])
-
   // Basiert das Ziel auf Whoop, steckt Training schon drin und zählt nicht extra
   const adjustedTarget = useStore((s) => s.getDailyCalorieTarget())
   const whoopBased     = useStore((s) => s.getWhoopBaseBurn() !== null)
+  const macroT = useMemo(() => getMacroTargets(adjustedTarget), [adjustedTarget])
   const net    = whoopBased ? calories : calories - burned
   const remain = adjustedTarget - net
   const waterPct = Math.min(1, water / waterGoal())
@@ -684,6 +641,9 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* ── Kalorienziel ── */}
+        <CalorieGoalCard />
+
         {/* ── Wasser ── */}
         <div style={card}>
           <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
@@ -761,9 +721,6 @@ export default function Dashboard() {
 
         {/* ── Protein Tracker ── */}
         <ProteinTrackerCard />
-
-        {/* ── Adaptives TDEE ── */}
-        <AdaptiveTDEECard />
 
         {/* ── Quick Actions ── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>

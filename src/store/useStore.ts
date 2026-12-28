@@ -4,10 +4,11 @@ import type {
   UserProfile, FoodLog, ActivityLog, WeightEntry, WaterLog,
   CustomRecipe, AIMessage, WhoopData, WhoopDayHistory, ApiKeys, Reminder,
   CheatDay, BeforeAfterPhoto, WeeklyPlan, TabId, DailyStats,
-  UserPersonality, CoachingProfile, RecentScan,
+  UserPersonality, CoachingProfile, RecentScan, CalorieGoal,
 } from '../types'
 import { DEFAULT_PERSONALITY } from '../types'
 import { formatDate } from '../utils/calculations'
+import { calorieBreakdown, DEFAULT_CALORIE_GOAL } from '../utils/calorieTarget'
 
 const MAX_RECENT_SCANS = 30
 
@@ -43,6 +44,8 @@ interface AppState {
   // Profile
   profile: UserProfile | null
   setProfile: (p: UserProfile) => void
+  calorieGoal: CalorieGoal
+  setCalorieGoal: (g: CalorieGoal) => void
 
   // API Keys
   apiKeys: ApiKeys
@@ -191,6 +194,8 @@ export const useStore = create<AppState>()(
 
       profile: null,
       setProfile: (profile) => set({ profile }),
+      calorieGoal: DEFAULT_CALORIE_GOAL,
+      setCalorieGoal: (calorieGoal) => set({ calorieGoal }),
 
       apiKeys: defaultApiKeys,
       setApiKeys: (keys) => set((s) => ({ apiKeys: { ...s.apiKeys, ...keys } })),
@@ -315,7 +320,7 @@ export const useStore = create<AppState>()(
       })),
 
       clearUserData: () => set({
-        profile: null,
+        profile: null, calorieGoal: DEFAULT_CALORIE_GOAL,
         foodLogs: [], activityLogs: [], weightHistory: [], waterLogs: [],
         customRecipes: [], aiMessages: [], kaloMessages: [], whoopData: null,
         cheatDays: [], beforeAfterPhotos: [], weeklyPlans: [],
@@ -368,42 +373,15 @@ export const useStore = create<AppState>()(
       },
 
       getWhoopBaseBurn: () => {
-        const days = get().whoopHistory.filter((h) => (h.dailyBurn ?? 0) > 500)
-        const d = new Date()
-        d.setDate(d.getDate() - 1)
-        const yesterday = days.find((h) => h.date === formatDate(d))
-        if (yesterday) return yesterday.dailyBurn!
-        if (days.length < 3) return null
-        return Math.round(days.reduce((s, h) => s + h.dailyBurn!, 0) / days.length)
+        const { profile, whoopHistory, calorieGoal } = get()
+        if (!profile) return null
+        const b = calorieBreakdown(profile, whoopHistory, calorieGoal)
+        return b.source === 'formula' ? null : b.need
       },
 
       getDailyCalorieTarget: () => {
-        const { profile, whoopData } = get()
-        if (!profile) return 2000
-        const { age, weight, height, gender, activityLevel, goal, targetWeight, targetWeeks } = profile
-        // Mifflin-St Jeor BMR
-        const bmr = gender === 'male'
-          ? 10 * weight + 6.25 * height - 5 * age + 5
-          : 10 * weight + 6.25 * height - 5 * age - 161
-        const activityMultipliers: Record<string, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 }
-        const tdee = bmr * (activityMultipliers[activityLevel] ?? 1.55)
-        const weeklyDelta = (weight - (targetWeight || weight)) * 7700 / (targetWeeks || 12)
-        let goalAdjust = 0
-        if (goal === 'lose') goalAdjust = -weeklyDelta / 7
-        else if (goal === 'gain') goalAdjust = Math.abs(weeklyDelta) / 7
-        const profileBase = Math.max(1200, Math.round(tdee + goalAdjust))
-
-        // Whoop: Verbrauch von gestern, sonst Schnitt der letzten Tage
-        const base = get().getWhoopBaseBurn()
-        if (base) return Math.max(1500, Math.round(base + goalAdjust))
-
-        // Ohne Verlauf: Profil Formel mit kleiner Recovery Anpassung
-        if (whoopData?.recovery) {
-          const r = whoopData.recovery
-          if (r < 34) return Math.max(1200, profileBase - 150)
-          if (r > 66) return profileBase + 100
-        }
-        return profileBase
+        const { profile, whoopHistory, calorieGoal } = get()
+        return profile ? calorieBreakdown(profile, whoopHistory, calorieGoal).target : 2000
       },
     }),
     {
@@ -448,6 +426,7 @@ export const useStore = create<AppState>()(
         firebaseConfig: state.firebaseConfig,
         groupIds: state.groupIds,
         profile: state.profile,
+        calorieGoal: state.calorieGoal,
         apiKeys: state.apiKeys,
         foodLogs: state.foodLogs,
         activityLogs: state.activityLogs,

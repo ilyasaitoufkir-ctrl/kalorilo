@@ -4,8 +4,9 @@ import { useStore } from '../store/useStore'
 import { getBMI, getBMICategory } from '../utils/calculations'
 import { buildAuthUrl } from '../lib/whoop'
 import { syncWhoop } from '../lib/whoopSync'
-import type { UserProfile, Gender, ActivityLevel, Goal } from '../types'
+import type { UserProfile, Gender, ActivityLevel } from '../types'
 import toast from 'react-hot-toast'
+import CalorieGoalSettings from './CalorieGoalSettings'
 import SupplementChecklist from './SupplementChecklist'
 
 const ACTIVITY_OPTIONS: { value: ActivityLevel; emoji: string; label: string; desc: string }[] = [
@@ -34,7 +35,6 @@ export default function Profile() {
   const setApiKeys     = useStore((s) => s.setApiKeys)
   const reminders      = useStore((s) => s.reminders)
   const setReminders   = useStore((s) => s.setReminders)
-  const getDailyCalorieTarget = useStore((s) => s.getDailyCalorieTarget)
   const whoopData      = useStore((s) => s.whoopData)
   const setWhoopData   = useStore((s) => s.setWhoopData)
   const whoopTokens    = useStore((s) => s.whoopTokens)
@@ -50,12 +50,13 @@ export default function Profile() {
   const [whoopForm, setWhoopForm] = useState({ recovery:'',hrv:'',restingHR:'',sleepQuality:'',strain:'' })
   const [whoopSyncing, setWhoopSyncing] = useState(false)
 
-  const target = getDailyCalorieTarget()
+  const target = useStore((s) => s.getDailyCalorieTarget())
   const bmi    = form.weight && form.height ? getBMI(Number(form.weight), Number(form.height)) : null
 
   const saveProfile = () => {
     if (!form.name||!form.age||!form.weight||!form.height) { toast.error('Pflichtfelder ausfüllen'); return }
-    setProfile(form as UserProfile); toast.success('Gespeichert! ✅')
+    // Abnehmen, Halten, Zunehmen speichert CalorieGoalSettings selbst
+    setProfile({ ...form, goal: storeProfile?.goal ?? form.goal } as UserProfile); toast.success('Gespeichert! ✅')
   }
   const saveKeys = () => { setApiKeys(keys); toast.success('API Keys gespeichert!') }
   const saveWhoopManual = () => {
@@ -166,41 +167,14 @@ export default function Profile() {
         {/* Goals */}
         {section==='goals' && (
           <div className="glass p-5 space-y-4">
+            <CalorieGoalSettings />
             <div>
-              <p className="label mb-2">Mein Ziel</p>
-              <div className="grid grid-cols-3 gap-2">
-                {([['lose','📉','Abnehmen'],['maintain','➡️','Halten'],['gain','📈','Zunehmen']] as [Goal,string,string][]).map(([g,emoji,label])=>(
-                  <button key={g} onClick={()=>setForm({...form,goal:g})}
-                    className="py-4 rounded-2xl text-center glass-press transition-all"
-                    style={form.goal===g
-                      ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)' }
-                      : { background:'var(--glass)', border:'1px solid var(--glass-border)' }
-                    }>
-                    <p className="text-2xl mb-1">{emoji}</p>
-                    <p className="text-xs font-bold" style={{ color:'var(--text-1)' }}>{label}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <p className="label mb-1.5">Zielgewicht (kg)</p>
-                <input type="number" inputMode="decimal" value={form.targetWeight??''} onChange={(e)=>setForm({...form,targetWeight:parseFloat(e.target.value)})}
-                  style={inputStyle} placeholder="70"/>
-              </div>
-              <div>
-                <p className="label mb-1.5">In Wochen</p>
-                <input type="number" inputMode="numeric" value={form.targetWeeks??12} onChange={(e)=>setForm({...form,targetWeeks:parseInt(e.target.value)})}
-                  style={inputStyle} placeholder="12"/>
-              </div>
-            </div>
-            <div className="rounded-2xl p-4 text-center"
-              style={{ background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.18)' }}>
-              <p className="text-4xl font-black" style={{ color:'var(--gold)' }}>{target}</p>
-              <p className="text-sm" style={{ color:'var(--text-2)' }}>kcal Tagesziel</p>
+              <p className="label mb-1.5">Zielgewicht (kg)</p>
+              <input type="number" inputMode="decimal" value={form.targetWeight??''} onChange={(e)=>setForm({...form,targetWeight:parseFloat(e.target.value)})}
+                style={inputStyle} placeholder="70"/>
             </div>
             <button onClick={saveProfile} className="btn-gold w-full py-4 flex items-center justify-center gap-2" style={{ minHeight:52 }}>
-              <Save size={16}/>Ziele speichern
+              <Save size={16}/>Zielgewicht speichern
             </button>
           </div>
         )}
@@ -406,20 +380,6 @@ export default function Profile() {
                     </div>
                   ))}
                 </div>
-                {whoopData.recovery < 34 && (
-                  <div className="mt-3 rounded-2xl px-3 py-2" style={{ background:'rgba(239,68,68,0.1)', border:'1px solid rgba(239,68,68,0.2)' }}>
-                    <p className="text-xs font-bold" style={{ color:'#ef4444' }}>
-                      ⚠️ Niedrige Recovery – Kalorienziel automatisch um 200 kcal reduziert
-                    </p>
-                  </div>
-                )}
-                {whoopData.recovery > 66 && (
-                  <div className="mt-3 rounded-2xl px-3 py-2" style={{ background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.2)' }}>
-                    <p className="text-xs font-bold" style={{ color:'#10b981' }}>
-                      💪 Hohe Recovery – Kalorienziel um 150 kcal erhöht
-                    </p>
-                  </div>
-                )}
               </div>
             )}
 

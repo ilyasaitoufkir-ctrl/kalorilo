@@ -63,20 +63,16 @@ export default function Statistics() {
     return Math.round(days.reduce((s,d)=>s+foodLogs.filter((l)=>l.date===d).reduce((s2,f)=>s2+(f.macros?.calories??0),0),0)/days.length)
   }, [last7, foodLogs])
 
+  const target     = useStore((s) => s.getDailyCalorieTarget())
+  const whoopBased = useStore((s) => s.getWhoopBaseBurn() !== null)
+
   const streak = useMemo(() => {
-    const target = (() => {
-      if (!profile) return 2000
-      const w=Number(profile.weight)||75,h=Number(profile.height)||175,a=Number(profile.age)||25
-      const bmr=profile.gender==='male'?10*w+6.25*h-5*a+5:10*w+6.25*h-5*a-161
-      const m:Record<string,number>={sedentary:1.2,light:1.375,moderate:1.55,active:1.725,very_active:1.9}
-      return Math.round(bmr*(m[profile.activityLevel]??1.55))
-    })()
     let count=0; const d=new Date()
     for (let i=0;i<365;i++) {
       const ds=d.toISOString().split('T')[0]
       const c=foodLogs.filter((l)=>l.date===ds).reduce((s,f)=>s+(f.macros?.calories??0),0)
       const b=activityLogs.filter((l)=>l.date===ds).reduce((s,a)=>s+a.caloriesBurned,0)
-      if (c>0&&Math.abs((c-b)-target)<=200) count++; else if (i>0) break
+      if (c>0&&Math.abs((whoopBased ? c : c-b)-target)<=200) count++; else if (i>0) break
       d.setDate(d.getDate()-1)
     }
     return count

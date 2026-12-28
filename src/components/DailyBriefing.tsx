@@ -50,12 +50,7 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
   const todaySleepH   = whoopData?.sleepDuration ?? 0
   const todayStrain   = whoopData?.strain        ?? 0
 
-  const wt  = Number(profile?.weight) || 75
-  const ht  = Number(profile?.height) || 175
-  const ag  = Number(profile?.age)    || 25
-  const bmr = profile?.gender === 'male' ? 10*wt+6.25*ht-5*ag+5 : 10*wt+6.25*ht-5*ag-161
-  const mlt: Record<string, number> = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725, very_active:1.9 }
-  const calTarget = Math.round(bmr * (mlt[profile?.activityLevel ?? 'moderate'] ?? 1.55))
+  const calTarget = useStore((s) => s.getDailyCalorieTarget())
 
   const [briefText, setBriefText] = useState<{ gestern: string; heute: string; morgen: string } | null>(null)
   const [loading, setLoading]     = useState(false)

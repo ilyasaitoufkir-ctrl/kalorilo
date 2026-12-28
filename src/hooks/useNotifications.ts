@@ -33,10 +33,8 @@ function buildSmartNotification(
 
   const calories   = Math.round(foods.reduce((s, f) => s + (f.macros?.calories ?? 0), 0))
   const protein    = Math.round(foods.reduce((s, f) => s + (f.macros?.protein  ?? 0), 0))
-  const wt = Number(profile.weight)||75, ht = Number(profile.height)||175, ag = Number(profile.age)||25
-  const bmr  = profile.gender === 'male' ? 10*wt+6.25*ht-5*ag+5 : 10*wt+6.25*ht-5*ag-161
-  const mlt: Record<string,number> = { sedentary:1.2, light:1.375, moderate:1.55, active:1.725, very_active:1.9 }
-  const target     = Math.round(bmr * (mlt[profile.activityLevel] ?? 1.55))
+  const wt         = Number(profile.weight) || 75
+  const target     = s.getDailyCalorieTarget()
   const wGoal      = 2500
   const protGoal   = Math.round(wt * 2)
   const remaining  = target - calories

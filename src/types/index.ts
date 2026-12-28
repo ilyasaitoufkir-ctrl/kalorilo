@@ -17,6 +17,13 @@ export interface UserProfile {
   profilePhoto?: string
 }
 
+// deficit und surplus in kcal pro Tag, null = noch nicht selbst eingestellt
+export interface CalorieGoal {
+  basis: 'yesterday' | 'week'
+  deficit: number | null
+  surplus: number | null
+}
+
 export interface Macros {
   calories: number
   protein: number     // g
