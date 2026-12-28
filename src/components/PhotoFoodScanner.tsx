@@ -61,7 +61,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
     if (!apiKey) { toast.error('Kein API Key → Profil → API Keys'); return }
     try {
       const b64 = await imageToBase64(file)
-      setPreview(b64)
+      setPreview(`data:image/jpeg;base64,${b64}`)
       setStep('analyzing')
       const result = await analyzePlateDetailed(b64, portionHistory, apiKey, refObject)
       setAnalysis(result)

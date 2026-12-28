@@ -100,13 +100,25 @@ export function getTodayQuote(): string {
   return quotes[dayOfYear % quotes.length]
 }
 
-export function imageToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve((reader.result as string).split(',')[1])
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
+/**
+ * Verkleinert Fotos und wandelt sie in JPEG um. Handyfotos sind im Original oft
+ * zu groß für die KI, und kleinere Bilder kosten weniger Guthaben.
+ */
+export async function imageToBase64(file: File, maxSide = 1500): Promise<string> {
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode().catch(() => { throw new Error('Das Foto konnte nicht gelesen werden. Bitte nochmal aufnehmen.') })
+    const scale  = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width  = Math.round(img.naturalWidth * scale)
+    canvas.height = Math.round(img.naturalHeight * scale)
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.85).split(',')[1]
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 export function imageFileToDataUrl(file: File): Promise<string> {
