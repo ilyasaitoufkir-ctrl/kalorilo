@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { useStore } from './store/useStore'
 import { useDarkMode } from './hooks/useDarkMode'
@@ -9,7 +9,10 @@ import { useNotifications } from './hooks/useNotifications'
 import Navigation from './components/Navigation'
 import ErrorBoundary from './components/ErrorBoundary'
 import DailyBriefing from './components/DailyBriefing'
+import { formatDate } from './utils/calculations'
 import type { TabId } from './types'
+
+const LOADED_ON = formatDate()
 
 // ── Lazy-loaded route components ──────────────────────────────────────────────
 // Each tab is its own chunk — only loaded when first visited.
@@ -64,6 +67,15 @@ function MainApp() {
   const today = new Date().toISOString().split('T')[0]
   const hour  = new Date().getHours()
   const showBriefing = !!profile && hour >= 6 && lastBriefingDate !== today
+
+  // Bleibt die App über Nacht offen, zählen neue Einträge sonst noch zum Vortag
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && formatDate() !== LOADED_ON) window.location.reload()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
 
   const touchStartX = useRef(0)
   const touchStartY = useRef(0)

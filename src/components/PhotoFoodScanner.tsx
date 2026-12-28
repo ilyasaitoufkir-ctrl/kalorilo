@@ -18,7 +18,7 @@ function ConfidenceBar({ value }: { value: number }) {
   const label = value >= 0.85 ? '🟢 Sicher' : value >= 0.60 ? '🟡 Unsicher' : '🔴 Sehr unsicher'
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-      <div style={{ flex: 1, height: 5, background: 'rgba(255,255,255,0.1)', borderRadius: 3, overflow: 'hidden' }}>
+      <div style={{ flex: 1, height: 5, background: '#e8f0ea', borderRadius: 3, overflow: 'hidden' }}>
         <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 3, transition: 'width 0.4s' }} />
       </div>
       <span style={{ fontSize: 10, fontWeight: 700, color, minWidth: 80 }}>{pct}% {label}</span>
@@ -127,7 +127,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
 
   // ── REFERENCE OBJECT SELECTION ────────────────────────────────────────
   if (step === 'reference') return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(26,46,31,0.4)', backdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#f8faf8', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
         <div style={{
           width: 84, height: 84, borderRadius: 24,
@@ -140,7 +140,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
 
         <div style={{ textAlign: 'center' }}>
           <h2 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 800, margin: '0 0 8px' }}>Referenzobjekt wählen</h2>
-          <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ color: '#6b8570', fontSize: 13, margin: 0, lineHeight: 1.5 }}>
             So schätzt Kalo die Portionsgröße<br />deutlich genauer ein
           </p>
         </div>
@@ -158,15 +158,15 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
                 onClick={() => setRefObject(id)}
                 style={{
                   flex: 1, padding: '14px 8px', borderRadius: 18,
-                  border: active ? '2px solid #4a8c5c' : '1.5px solid rgba(255,255,255,0.12)',
-                  background: active ? 'rgba(74,140,92,0.18)' : 'rgba(255,255,255,0.04)',
+                  border: active ? '2px solid #4a8c5c' : '1.5px solid #e8f0ea',
+                  background: active ? 'rgba(74,140,92,0.18)' : '#ffffff',
                   cursor: 'pointer', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4,
                   transition: 'all 0.2s',
                 }}
               >
                 <span style={{ fontSize: 26 }}>{emoji}</span>
-                <span style={{ color: active ? '#c8e6c9' : '#fff', fontWeight: 700, fontSize: 13 }}>{label}</span>
-                <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 10 }}>{desc}</span>
+                <span style={{ color: '#1a2e1f', fontWeight: 700, fontSize: 13 }}>{label}</span>
+                <span style={{ color: '#6b8570', fontSize: 10 }}>{desc}</span>
               </button>
             )
           })}
@@ -177,7 +177,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             background: '#e8f2ec', border: '1px solid rgba(74,140,92,0.25)',
             borderRadius: 14, padding: '12px 16px', maxWidth: 320, width: '100%',
           }}>
-            <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, margin: 0, lineHeight: 1.6 }}>
+            <p style={{ color: '#6b8570', fontSize: 12, margin: 0, lineHeight: 1.6 }}>
               💡 Lege deine <strong style={{ color: '#7db88a' }}>{refObject === 'hand' ? 'Hand 🖐️' : 'Gabel 🍴'}</strong> neben den Teller, bevor du das Foto machst. Kalo nutzt sie als Maßstab.
             </p>
           </div>
@@ -200,7 +200,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
       <button onClick={onClose} style={{
         margin: '0 24px max(24px, env(safe-area-inset-bottom)) 24px',
         padding: '14px', borderRadius: 16, border: '1px solid #e8f0ea',
-        background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.5)', fontWeight: 600, cursor: 'pointer',
+        background: '#ffffff', color: '#6b8570', fontWeight: 600, cursor: 'pointer',
       }}>
         Abbrechen
       </button>
@@ -211,7 +211,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
   if (step === 'capture') return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 200,
-      background: 'rgba(26,46,31,0.4)', backdropFilter: 'blur(8px)',
+      background: '#f8faf8',
       display: 'flex', flexDirection: 'column',
     }}>
       <div style={{
@@ -230,7 +230,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
           <h2 style={{ color: '#1a2e1f', fontSize: 22, fontWeight: 800, margin: '0 0 8px' }}>
             Foto analysieren
           </h2>
-          <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, margin: 0, lineHeight: 1.5 }}>
+          <p style={{ color: '#6b8570', fontSize: 14, margin: 0, lineHeight: 1.5 }}>
             Kalo erkennt alle Zutaten,{'\n'}schätzt Portionen & zeigt Konfidenz
           </p>
         </div>
@@ -259,9 +259,9 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             }}
             style={{
               padding: '14px 24px', borderRadius: 18,
-              border: '1.5px solid rgba(255,255,255,0.2)',
+              border: '1.5px solid #e8f0ea',
               background: '#f8faf8',
-              color: '#fff', fontWeight: 700, fontSize: 15, cursor: 'pointer',
+              color: '#1a2e1f', fontWeight: 700, fontSize: 15, cursor: 'pointer',
             }}
           >
             Aus Galerie wählen
@@ -273,14 +273,14 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             background: '#e8f2ec', border: '1px solid rgba(74,140,92,0.3)',
             borderRadius: 14, padding: '12px 16px', maxWidth: 320, width: '100%',
           }}>
-            <p style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, margin: 0, lineHeight: 1.5, fontWeight: 600 }}>
+            <p style={{ color: '#6b8570', fontSize: 13, margin: 0, lineHeight: 1.5, fontWeight: 600 }}>
               {refObject === 'hand' ? '🖐️ Hand' : '🍴 Gabel'} neben den Teller legen – dann Foto machen!
             </p>
           </div>
         )}
 
         <button onClick={() => setStep('reference')} style={{
-          background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.35)', cursor: 'pointer', fontSize: 12,
+          background: 'transparent', border: 'none', color: '#6b8570', cursor: 'pointer', fontSize: 12,
         }}>
           Referenz ändern
         </button>
@@ -289,7 +289,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
       <button onClick={onClose} style={{
         margin: '0 24px max(24px, env(safe-area-inset-bottom)) 24px',
         padding: '14px', borderRadius: 16, border: '1px solid #e8f0ea',
-        background: '#f8faf8', color: '#fff', fontWeight: 700, cursor: 'pointer',
+        background: '#f8faf8', color: '#1a2e1f', fontWeight: 700, cursor: 'pointer',
       }}>
         Abbrechen
       </button>
@@ -300,7 +300,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
   if (step === 'analyzing') return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 200,
-      background: 'rgba(26,46,31,0.4)', backdropFilter: 'blur(8px)',
+      background: '#f8faf8',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24,
     }}>
       {preview && (
@@ -313,7 +313,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
         <p style={{ color: '#1a2e1f', fontSize: 18, fontWeight: 800, margin: '0 0 6px' }}>
           Kalo analysiert dein Essen…
         </p>
-        <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, margin: 0 }}>
+        <p style={{ color: '#6b8570', fontSize: 13, margin: 0 }}>
           Zutaten erkennen · Portionen schätzen · Kalorien berechnen
         </p>
       </div>
@@ -330,7 +330,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
       {/* Header */}
       <div style={{
         padding: 'max(env(safe-area-inset-top),16px) 20px 16px',
-        background: 'rgba(17,17,17,0.97)',
+        background: '#ffffff',
         borderBottom: '1px solid #e8f0ea',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
       }}>
@@ -338,13 +338,13 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
           <h2 style={{ color: '#1a2e1f', fontSize: 18, fontWeight: 800, margin: 0 }}>
             {analysis?.dish ?? 'Gericht'}
           </h2>
-          <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 12, margin: '2px 0 0' }}>
+          <p style={{ color: '#6b8570', fontSize: 12, margin: '2px 0 0' }}>
             Kalorien anpassen · dann bestätigen
           </p>
         </div>
         <button onClick={() => { setStep('capture'); setPreview(null) }} style={{
           background: '#f0f4f1', border: 'none', borderRadius: 12,
-          padding: '8px 12px', color: 'rgba(255,255,255,0.7)', cursor: 'pointer',
+          padding: '8px 12px', color: '#6b8570', cursor: 'pointer',
           display: 'flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600,
         }}>
           <RotateCcw size={14} /> Neu
@@ -361,7 +361,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
         }}>
           <AlertCircle size={16} color="#7db88a" />
           <div style={{ flex: 1 }}>
-            <span style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12 }}>Genauigkeit: </span>
+            <span style={{ color: '#6b8570', fontSize: 12 }}>Genauigkeit: </span>
             <span style={{ color: '#7db88a', fontWeight: 700, fontSize: 12 }}>
               ±{Math.round((1 - analysis.confidence_overall) * 20 + 5)}%
             </span>
@@ -370,7 +370,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
                 {' '}· Referenz: {refObject === 'hand' ? '🖐️ Hand' : '🍴 Gabel'}
               </span>
             )}
-            {analysis.notes ? <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}> · {analysis.notes}</span> : null}
+            {analysis.notes ? <span style={{ color: '#6b8570', fontSize: 11 }}> · {analysis.notes}</span> : null}
           </div>
         </div>
       )}
@@ -383,7 +383,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             borderRadius: 16, padding: '14px 16px',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ color: '#fff', fontWeight: 700, fontSize: 15 }}>{ing.name}</span>
+              <span style={{ color: '#1a2e1f', fontWeight: 700, fontSize: 15 }}>{ing.name}</span>
               <button onClick={() => removeIngredient(idx)} style={{
                 background: 'rgba(239,68,68,0.15)', border: 'none', borderRadius: 8,
                 padding: '4px 8px', cursor: 'pointer', color: '#ef4444',
@@ -397,8 +397,8 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             {/* Weight slider */}
             <div style={{ marginTop: 10 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>Menge</span>
-                <span style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>{ing.weight_g}g · {ing.calories} kcal</span>
+                <span style={{ color: '#6b8570', fontSize: 12 }}>Menge</span>
+                <span style={{ color: '#1a2e1f', fontWeight: 700, fontSize: 13 }}>{ing.weight_g}g · {ing.calories} kcal</span>
               </div>
               <input
                 type="range" min={10} max={600} step={5} value={ing.weight_g}
@@ -406,11 +406,11 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
                 style={{ width: '100%', accentColor: '#4a8c5c' }}
               />
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10 }}>10g</span>
-                <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11 }}>
+                <span style={{ color: '#6b8570', fontSize: 10 }}>10g</span>
+                <span style={{ color: '#6b8570', fontSize: 11 }}>
                   P {ing.protein}g · F {ing.fat}g · KH {ing.carbs}g
                 </span>
-                <span style={{ color: 'rgba(255,255,255,0.3)', fontSize: 10 }}>600g</span>
+                <span style={{ color: '#6b8570', fontSize: 10 }}>600g</span>
               </div>
             </div>
           </div>
@@ -434,8 +434,8 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             />
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>Menge</span>
-                <span style={{ color: '#fff', fontWeight: 700, fontSize: 13 }}>{addingWeight}g</span>
+                <span style={{ color: '#6b8570', fontSize: 12 }}>Menge</span>
+                <span style={{ color: '#1a2e1f', fontWeight: 700, fontSize: 13 }}>{addingWeight}g</span>
               </div>
               <input type="range" min={10} max={600} step={5} value={addingWeight}
                 onChange={(e) => setAddingWeight(Number(e.target.value))}
@@ -444,7 +444,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             <div style={{ display: 'flex', gap: 8 }}>
               <button onClick={() => setShowAddForm(false)} style={{
                 flex: 1, padding: '10px', borderRadius: 12, border: '1px solid #e8f0ea',
-                background: 'transparent', color: 'rgba(255,255,255,0.6)', cursor: 'pointer', fontWeight: 600,
+                background: 'transparent', color: '#6b8570', cursor: 'pointer', fontWeight: 600,
               }}>Abbrechen</button>
               <button onClick={addIngredient} style={{
                 flex: 2, padding: '10px', borderRadius: 12, border: 'none',
@@ -468,7 +468,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
       {/* Total + Confirm */}
       <div style={{
         padding: '16px 16px max(env(safe-area-inset-bottom),24px)',
-        background: 'rgba(17,17,17,0.97)',
+        background: '#ffffff',
         borderTop: '1px solid #e8f0ea',
       }}>
         {/* Macro summary */}
@@ -485,8 +485,8 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
               background: '#f8faf8', borderRadius: 12, padding: '10px 8px', textAlign: 'center',
             }}>
               <div style={{ color, fontWeight: 800, fontSize: 16 }}>{value}</div>
-              <div style={{ color: 'rgba(255,255,255,0.35)', fontSize: 9, fontWeight: 600 }}>{unit}</div>
-              <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 9 }}>{label}</div>
+              <div style={{ color: '#6b8570', fontSize: 9, fontWeight: 600 }}>{unit}</div>
+              <div style={{ color: '#6b8570', fontSize: 9 }}>{label}</div>
             </div>
           ))}
         </div>
@@ -495,7 +495,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
           <button onClick={onClose} style={{
             padding: '14px 18px', borderRadius: 16,
             border: '1px solid #e8f0ea', background: '#f8faf8',
-            color: 'rgba(255,255,255,0.6)', cursor: 'pointer',
+            color: '#6b8570', cursor: 'pointer',
             display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600,
           }}>
             <X size={18} /> Verwerfen
@@ -504,7 +504,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
             flex: 1, padding: '14px 20px', borderRadius: 16, border: 'none',
             background: ingredients.length > 0
               ? 'linear-gradient(135deg, #4a8c5c, #2d5c3a)'
-              : 'rgba(255,255,255,0.08)',
+              : '#c9d8ce',
             color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             boxShadow: ingredients.length > 0 ? '0 4px 20px rgba(74,140,92,0.4)' : 'none',

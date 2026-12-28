@@ -13,33 +13,6 @@ const C = {
   card:      '#ffffff',
 } as const
 
-function MiniScoreRing({ score }: { score: number }) {
-  const size   = 88
-  const stroke = 7
-  const r      = (size - stroke) / 2
-  const circ   = 2 * Math.PI * r
-  const dash   = circ * Math.min(1, score / 100)
-  const color  = score >= 70 ? C.primary : score >= 50 ? '#8aaa6a' : C.secondary
-  return (
-    <div className="flex flex-col items-center">
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} style={{ position: 'absolute' }}>
-          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.light} strokeWidth={stroke} />
-          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={color} strokeWidth={stroke}
-            strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
-            transform={`rotate(-90 ${size/2} ${size/2})`}
-            style={{ transition: 'stroke-dasharray 1.2s cubic-bezier(0.16,1,0.3,1)' }}
-          />
-        </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span style={{ fontSize: 24, fontWeight: 600, color, lineHeight: 1 }}>{score}</span>
-        </div>
-      </div>
-      <p style={{ fontSize: 11, color: C.tertiary, marginTop: 4 }}>Gestern Score</p>
-    </div>
-  )
-}
-
 function BriefCard({ icon, label, children }: { icon: string; label: string; children: React.ReactNode }) {
   return (
     <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: '16px', width: '100%', marginBottom: 10 }}>
@@ -54,7 +27,6 @@ function BriefCard({ icon, label, children }: { icon: string; label: string; chi
 
 export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) {
   const profile      = useStore((s) => s.profile)
-  const scoreHistory = useStore((s) => s.scoreHistory)
   const foodLogs     = useStore((s) => s.foodLogs)
   const activityLogs = useStore((s) => s.activityLogs)
   const whoopData    = useStore((s) => s.whoopData)
@@ -66,7 +38,6 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
     return d.toISOString().split('T')[0]
   })()
 
-  const yesterdayScore       = scoreHistory[yesterday] ?? 0
   const yesterdayFoods       = foodLogs.filter((l) => l.date === yesterday)
   const yesterdayProtein     = Math.round(yesterdayFoods.reduce((s, f) => s + (f.macros?.protein ?? 0), 0))
   const yesterdayCalories    = Math.round(yesterdayFoods.reduce((s, f) => s + (f.macros?.calories ?? 0), 0))
@@ -97,7 +68,7 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
     genRef.current = true
     setLoading(true)
     generateDailyBriefingText(
-      name, yesterdayScore, yesterdayProtein, yesterdayCalories, calTarget,
+      name, yesterdayProtein, yesterdayCalories, calTarget,
       yesterdaySleepH, yesterdayHasTraining,
       todayRecovery, todayHrv, todaySleepH, todayStrain,
       apiKey,
@@ -128,11 +99,6 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
             Guten Morgen{name ? `, ${name}` : ''}
           </h1>
           <p style={{ color: C.secondary, fontSize: 13, marginTop: 4 }}>Daily Briefing</p>
-        </div>
-
-        {/* Score ring */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 20 }}>
-          <MiniScoreRing score={yesterdayScore} />
         </div>
 
         {/* GESTERN */}

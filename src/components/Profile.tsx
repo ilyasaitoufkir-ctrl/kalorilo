@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Save, Key, ExternalLink, Bell, ChevronRight, Unlink, RefreshCw, Loader } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { getBMI, getBMICategory } from '../utils/calculations'
-import { buildAuthUrl, syncWhoopData, refreshAccessToken } from '../lib/whoop'
+import { buildAuthUrl } from '../lib/whoop'
+import { syncWhoop } from '../lib/whoopSync'
 import type { UserProfile, Gender, ActivityLevel, Goal } from '../types'
 import toast from 'react-hot-toast'
 import SupplementChecklist from './SupplementChecklist'
@@ -38,7 +39,7 @@ export default function Profile() {
   const setWhoopData   = useStore((s) => s.setWhoopData)
   const whoopTokens    = useStore((s) => s.whoopTokens)
   const clearWhoopTokens = useStore((s) => s.clearWhoopTokens)
-  const setWhoopTokens = useStore((s) => s.setWhoopTokens)
+  const whoopSyncError = useStore((s) => s.whoopSyncError)
   const darkMode       = useStore((s) => s.darkMode)
   const setDarkMode    = useStore((s) => s.setDarkMode)
   const setActiveTab   = useStore((s) => s.setActiveTab)
@@ -297,24 +298,23 @@ export default function Profile() {
                 </div>
               </div>
 
+              {whoopSyncError && (
+                <p className="text-xs font-semibold mb-3" style={{ color:'#c97a6a' }}>{whoopSyncError}</p>
+              )}
+
               {whoopTokens ? (
                 <div className="space-y-2">
                   {/* Sync now button */}
                   <button
                     onClick={async () => {
                       if (!keys.whoopClientId || !keys.whoopClientSecret) { toast.error('Client ID/Secret fehlt'); return }
+                      setApiKeys(keys)
                       setWhoopSyncing(true)
-                      try {
-                        let tokens = whoopTokens
-                        if (tokens.expiresAt - Date.now() < 5 * 60 * 1000) {
-                          tokens = await refreshAccessToken(tokens, keys.whoopClientId, keys.whoopClientSecret)
-                          setWhoopTokens(tokens)
-                        }
-                        const data = await syncWhoopData(tokens.accessToken)
-                        setWhoopData({ recovery: data.recovery, hrv: data.hrv, restingHR: data.restingHR, sleepQuality: data.sleepQuality, strain: data.strain, date: data.date })
-                        toast.success(`Whoop synchronisiert! Recovery: ${data.recovery}%`)
-                      } catch (e) { toast.error(e instanceof Error ? e.message : 'Sync-Fehler', { duration: 5000 }) }
+                      await syncWhoop({ force: true })
                       setWhoopSyncing(false)
+                      const { whoopSyncError: err } = useStore.getState()
+                      if (err) toast.error(err, { duration: 5000 })
+                      else toast.success('Whoop synchronisiert')
                     }}
                     disabled={whoopSyncing}
                     className="w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 glass-press disabled:opacity-50"
@@ -341,6 +341,7 @@ export default function Profile() {
                     onClick={() => {
                       const id = keys.whoopClientId || apiKeys.whoopClientId
                       if (!id) { toast.error('Whoop Client ID fehlt – bitte unten eintragen'); return }
+                      setApiKeys(keys)
                       const url = buildAuthUrl(id, Math.random().toString(36).slice(2))
                       window.location.href = url
                     }}

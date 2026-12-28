@@ -33,7 +33,9 @@ Schätze typische Portionsgrößen. mealType: breakfast=Frühstück, lunch=Mitta
   try { return JSON.parse(json) } catch { return { type: 'unknown' } }
 }
 
-const ANTHROPIC_MODEL = 'claude-sonnet-4-5'
+const ANTHROPIC_MODEL = 'claude-sonnet-5-6'
+// Das Modell denkt immer kurz vor. Das zählt zu max_tokens, daher Puffer auf jedes Limit.
+const THINKING_BUFFER = 4000
 
 // Anthropic-Browser-Header (erforderlich für direkte Browser-Calls)
 function anthropicHeaders(apiKey: string): Record<string, string> {
@@ -45,19 +47,26 @@ function anthropicHeaders(apiKey: string): Record<string, string> {
   }
 }
 
-async function anthropicPost(apiKey: string, body: object): Promise<Response> {
+async function anthropicPost(apiKey: string, body: { max_tokens: number; [key: string]: unknown }): Promise<Response> {
   if (!apiKey?.trim()) throw new Error('Kein Anthropic API Key eingetragen. Bitte unter Profil → API Keys eintragen.')
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: anthropicHeaders(apiKey),
-    body: JSON.stringify(body),
+    body: JSON.stringify({
+      output_config: { effort: 'low' },
+      ...body,
+      max_tokens: body.max_tokens + THINKING_BUFFER,
+    }),
   })
   if (!res.ok) {
     let msg = `HTTP ${res.status}`
     try { const e = await res.json(); msg = e?.error?.message ?? msg } catch { /* ignore */ }
     throw new Error(`Anthropic API Fehler: ${msg}`)
   }
-  return res
+  // Antworten können mit einem Denkblock beginnen, alle Aufrufer lesen content[0].text
+  const data = await res.json()
+  const content = (data.content ?? []).filter((b: { type: string }) => b.type === 'text')
+  return new Response(JSON.stringify({ ...data, content }), { status: res.status })
 }
 
 // ── Open Food Facts ────────────────────────────────────────────────────────
@@ -1001,42 +1010,10 @@ Antworte auf Deutsch, konkret und praktisch.`,
   return (await res.json()).content?.[0]?.text ?? 'Kein Plan generiert'
 }
 
-export async function generateScoreComment(
-  score: number,
-  nutritionScore: number,
-  sportScore: number,
-  sleepScore: number,
-  recoveryScore: number,
-  profileName: string,
-  apiKey: string,
-): Promise<string> {
-  const weakest = [
-    { name: 'Ernährung', v: nutritionScore },
-    { name: 'Sport',     v: sportScore     },
-    { name: 'Schlaf',    v: sleepScore     },
-    { name: 'Recovery',  v: recoveryScore  },
-  ].sort((a, b) => a.v - b.v)[0]
-  const res = await anthropicPost(apiKey, {
-    model: ANTHROPIC_MODEL,
-    max_tokens: 150,
-    messages: [{
-      role: 'user',
-      content: `Du bist Kalo, persönlicher Coach von ${profileName}.
-
-Tages-Score: ${score}/100 (Ernährung: ${nutritionScore}, Sport: ${sportScore}, Schlaf: ${sleepScore}, Recovery: ${recoveryScore})
-Schwächster Bereich: ${weakest.name} (${weakest.v} Punkte)
-
-Schreib einen kurzen persönlichen Kommentar (2 Sätze). Motivierend, ehrlich, mit konkretem Hinweis auf den schwächsten Bereich. Kein Markdown, kein Name am Anfang.`,
-    }],
-  })
-  return (await res.json()).content?.[0]?.text?.trim() ?? ''
-}
-
 // ── Daily Briefing – Morgen-Text für alle drei Sektionen ─────────────────
 
 export async function generateDailyBriefingText(
   profileName: string,
-  yesterdayScore: number,
   yesterdayProtein: number,
   yesterdayCalories: number,
   yesterdayCalorieTarget: number,
@@ -1055,7 +1032,7 @@ export async function generateDailyBriefingText(
       role: 'user',
       content: `Du bist Kalo, persönlicher Coach von ${profileName}. Es ist Morgen. Erstelle drei kurze Briefing-Texte.
 
-GESTERN: Score ${yesterdayScore}/100 · Protein ${yesterdayProtein}g · Kalorien ${yesterdayCalories}/${yesterdayCalorieTarget} kcal · Schlaf ${yesterdaySleepH > 0 ? yesterdaySleepH + 'h' : 'unbekannt'} · Training: ${yesterdayHasTraining ? 'ja' : 'nein'}
+GESTERN: Protein ${yesterdayProtein}g · Kalorien ${yesterdayCalories}/${yesterdayCalorieTarget} kcal · Schlaf ${yesterdaySleepH > 0 ? yesterdaySleepH + 'h' : 'unbekannt'} · Training: ${yesterdayHasTraining ? 'ja' : 'nein'}
 HEUTE: Recovery ${todayRecovery}% · HRV ${todayHrv}ms · Schlaf letzte Nacht ${todaySleepH > 0 ? todaySleepH + 'h' : 'unbekannt'} · Strain ${todayStrain}
 
 Antworte NUR mit JSON (kein Markdown):

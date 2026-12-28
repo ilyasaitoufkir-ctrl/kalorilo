@@ -117,15 +117,12 @@ function buildSmartNotification(
       return { title: '😴 Bald Schlafenszeit', body: `${name}, letzte Chance zur Mahlzeit – dann bald schlafen!`, tag: 'bedtime-soon' }
     }
     case '22:0': {
-      const todayScore = s.scoreHistory?.[today] ?? 0
-      const scoreTag   = todayScore >= 85 ? '🔥 Ausgezeichnet' : todayScore >= 70 ? '💪 Sehr gut' : todayScore >= 55 ? '👍 Gut' : '📊'
       const parts: string[] = []
-      if (todayScore > 0) parts.push(`Score: ${todayScore}/100`)
       if (protein > 0)    parts.push(`${protein}g Protein`)
       if (calories > 0)   parts.push(`${calories} kcal`)
       if (hasTrainedToday) parts.push('Training ✅')
       return {
-        title: `${scoreTag} · Tages-Rückblick`,
+        title: 'Tages-Rückblick',
         body: parts.length > 0 ? parts.join(' · ') : `${name}, wie war dein Tag?`,
         tag: 'evening-summary',
       }
@@ -284,7 +281,7 @@ export function useNotifications() {
     else if (remaining > 0)
       notify('🎯 Fast am Ziel!', `Nur noch ${remaining}g Protein! Ein Shake reicht!`, 'after-meal')
     else
-      notify('🏆 Protein-Ziel erreicht!', `${protein}g Protein heute! Ernährungs-Score: Ausgezeichnet! 🔥`, 'protein-goal')
+      notify('🏆 Protein-Ziel erreicht!', `${protein}g Protein heute! 🔥`, 'protein-goal')
   }, [foodLogsLen])
 
   // Whoop sync notification

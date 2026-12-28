@@ -1,9 +1,10 @@
-import { useMemo, useState, useRef, useCallback, useEffect, lazy, Suspense } from 'react'
-import { Settings, Droplets, Zap, Plus, ChevronRight, Footprints, RefreshCw, ChevronDown, ChevronUp, Loader, Brain } from 'lucide-react'
+import { useMemo, useState, useRef, useCallback, lazy, Suspense } from 'react'
+import { Settings, Droplets, Flame, Activity, Zap, Plus, ChevronRight, Footprints, RefreshCw, ChevronDown, ChevronUp, Loader, Brain } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { formatDate, getMacroTargets, getTodayQuote, waterGoal, getBMI } from '../utils/calculations'
 import { generateEnergyPlan, getMuscleRecovery } from '../utils/insights'
-import { generateScoreComment, getProteinHelp } from '../utils/api'
+import { getProteinHelp } from '../utils/api'
+import { syncWhoop } from '../lib/whoopSync'
 import type { WhoopData, WhoopDayHistory, ActivityLog } from '../types'
 
 const BodyScanScreen = lazy(() => import('./BodyScanScreen'))
@@ -30,98 +31,6 @@ function greeting() {
   if (h < 12) return 'Guten Morgen'
   if (h < 18) return 'Guten Tag'
   return 'Guten Abend'
-}
-
-// ── Score helpers ──────────────────────────────────────────────────────────
-function scoreColor(s: number) {
-  if (s >= 70) return C.primary
-  if (s >= 50) return '#8aaa6a'
-  return C.secondary
-}
-function scoreLabel(s: number) {
-  if (s >= 85) return 'Ausgezeichnet'
-  if (s >= 70) return 'Sehr gut'
-  if (s >= 55) return 'Gut'
-  if (s >= 40) return 'Ausbaufähig'
-  return 'Schwacher Tag'
-}
-
-// ── Elegant Score Ring ─────────────────────────────────────────────────────
-function DailyScoreRing({ score, size = 160 }: { score: number; size?: number }) {
-  const stroke = 12
-  const r      = (size - stroke) / 2
-  const circ   = 2 * Math.PI * r
-  const dash   = circ * (Math.min(100, score) / 100)
-  const color  = scoreColor(score)
-  return (
-    <div className="relative flex items-center justify-center flex-shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} style={{ position: 'absolute', top: 0, left: 0 }}>
-        <circle cx={size/2} cy={size/2} r={r} fill="none"
-          stroke={C.light} strokeWidth={stroke} />
-        <circle cx={size/2} cy={size/2} r={r} fill="none"
-          stroke={color} strokeWidth={stroke}
-          strokeDasharray={`${dash} ${circ}`} strokeLinecap="round"
-          transform={`rotate(-90 ${size/2} ${size/2})`}
-          style={{ transition: 'stroke-dasharray 1.4s cubic-bezier(0.16,1,0.3,1)' }}
-        />
-      </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-        <span style={{ fontSize: 44, fontWeight: 600, color, lineHeight: 1, letterSpacing: '-1px' }}>{score}</span>
-        <span style={{ fontSize: 11, fontWeight: 500, color: C.tertiary, letterSpacing: '0.06em', marginTop: 2 }}>SCORE</span>
-      </div>
-    </div>
-  )
-}
-
-// ── Compact sub-score bar ──────────────────────────────────────────────────
-function ScoreRow({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span style={{ fontSize: 11, color: C.secondary, width: 70, flexShrink: 0 }}>{label}</span>
-      <div style={{ flex: 1, height: 4, background: C.light, borderRadius: 2, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${value}%`, background: scoreColor(value), borderRadius: 2, transition: 'width 1s cubic-bezier(0.16,1,0.3,1)' }} />
-      </div>
-      <span style={{ fontSize: 11, fontWeight: 600, color: scoreColor(value), width: 28, textAlign: 'right', flexShrink: 0 }}>{value}</span>
-    </div>
-  )
-}
-
-// ── 7-day score chart ──────────────────────────────────────────────────────
-function ScoreBarChart({ scores }: { scores: { date: string; score: number }[] }) {
-  if (scores.length === 0) return null
-  const maxVal   = Math.max(...scores.map((s) => s.score), 1)
-  const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa']
-  const todayStr = new Date().toISOString().split('T')[0]
-  return (
-    <div className="flex items-end gap-1.5" style={{ height: 72 }}>
-      {scores.map((s) => {
-        const isToday = s.date === todayStr
-        const barH    = s.score > 0 ? Math.max(6, (s.score / maxVal) * 48) : 4
-        const dayName = dayNames[new Date(s.date).getDay()]
-        return (
-          <div key={s.date} className="flex-1 flex flex-col items-center gap-1">
-            {s.score > 0 && (
-              <span style={{ fontSize: 9, fontWeight: 600, color: isToday ? C.primary : C.tertiary }}>
-                {s.score}
-              </span>
-            )}
-            <div className="w-full rounded-t-sm transition-all duration-700 flex-1 flex flex-col justify-end">
-              <div style={{
-                height: barH,
-                background: isToday ? C.primary : C.light,
-                borderRadius: '3px 3px 0 0',
-                border: isToday ? 'none' : `1px solid ${C.border}`,
-                transition: 'height 0.7s ease',
-              }} />
-            </div>
-            <span style={{ fontSize: 9, fontWeight: isToday ? 600 : 400, color: isToday ? C.primary : C.tertiary }}>
-              {dayName}
-            </span>
-          </div>
-        )
-      })}
-    </div>
-  )
 }
 
 // ── Recovery color (restrained) ────────────────────────────────────────────
@@ -151,11 +60,12 @@ function sleepAdvice(d: WhoopData): string {
 
 // ── Whoop Widget (light design) ────────────────────────────────────────────
 function WhoopWidget({
-  whoopData, whoopHistory, lastSyncAt, onConnect, onDetails,
+  whoopData, whoopHistory, lastSyncAt, syncError, onConnect, onDetails,
 }: {
   whoopData: WhoopData | null
   whoopHistory: WhoopDayHistory[]
   lastSyncAt: number
+  syncError: string
   onConnect: () => void
   onDetails: () => void
 }) {
@@ -169,7 +79,7 @@ function WhoopWidget({
         <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 18 }}>⌚</div>
         <div className="flex-1" style={{ minWidth: 0 }}>
           <p style={{ color: C.text, fontSize: 15, fontWeight: 500 }}>Whoop verbinden</p>
-          <p style={{ color: C.secondary, fontSize: 13 }}>Recovery, Schlaf & Workouts automatisch</p>
+          <p style={{ color: syncError ? C.warm : C.secondary, fontSize: 13 }}>{syncError || 'Verbrauch, Schritte und Belastung live'}</p>
         </div>
         <ChevronRight size={16} style={{ color: C.tertiary, flexShrink: 0 }} />
       </button>
@@ -181,8 +91,7 @@ function WhoopWidget({
   const deep   = whoopData.deepSleep       ?? 0
   const rem    = whoopData.remSleep        ?? 0
   const strain = whoopData.strain          ?? 0
-  const burned = whoopData.caloriesBurned  ?? 0
-  const daily  = whoopData.dailyBurn       ?? 0
+  const live   = !syncError && minAgo !== null && minAgo < 10
 
   const ringSize = 64
   const ringStroke = 6
@@ -196,7 +105,7 @@ function WhoopWidget({
         <div className="flex items-center gap-2">
           <span style={{ fontSize: 15 }}>⌚</span>
           <span style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Whoop</span>
-          <span style={{ fontSize: 11, color: C.primary, fontWeight: 500 }}>● Live</span>
+          {live && <span style={{ fontSize: 11, color: C.primary, fontWeight: 500 }}>● Live</span>}
         </div>
         {minAgo !== null && (
           <div className="flex items-center gap-1" style={{ color: C.tertiary, fontSize: 11 }}>
@@ -204,6 +113,30 @@ function WhoopWidget({
             <span>{minAgo === 0 ? 'gerade' : `vor ${minAgo} Min.`}</span>
           </div>
         )}
+      </div>
+
+      {syncError && (
+        <button onClick={onConnect} style={{ width: '100%', textAlign: 'left', marginBottom: 14, padding: '10px 12px', borderRadius: 12, background: C.warmLight, color: C.warm, fontSize: 12, fontWeight: 500 }}>
+          {syncError}
+        </button>
+      )}
+
+      {/* Heute: Verbrauch, Schritte, Belastung */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 14 }}>
+        {[
+          { icon: Flame,      label: 'Verbrauch', value: whoopData.dailyBurn ? whoopData.dailyBurn.toLocaleString('de') : '–', unit: 'kcal bis jetzt' },
+          { icon: Footprints, label: 'Schritte',  value: whoopData.steps?.toLocaleString('de') ?? '–',                        unit: 'heute' },
+          { icon: Activity,   label: 'Belastung', value: strain > 0 ? strain.toLocaleString('de', { minimumFractionDigits: 1 }) : '–', unit: 'von 21' },
+        ].map(({ icon: Icon, label, value, unit }) => (
+          <div key={label} style={{ background: C.light, borderRadius: 12, padding: '12px 10px' }}>
+            <div className="flex items-center gap-1" style={{ color: C.secondary, fontSize: 11 }}>
+              <Icon size={12} strokeWidth={1.75} style={{ flexShrink: 0 }} />
+              <span className="truncate">{label}</span>
+            </div>
+            <p style={{ color: C.text, fontSize: 20, fontWeight: 600, lineHeight: 1, marginTop: 8, letterSpacing: '-0.5px' }}>{value}</p>
+            <p style={{ color: C.secondary, fontSize: 10, marginTop: 4 }}>{unit}</p>
+          </div>
+        ))}
       </div>
 
       {/* Recovery row */}
@@ -234,40 +167,21 @@ function WhoopWidget({
         </div>
       </div>
 
-      {/* Sleep + Strain row */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-        {sleep > 0 && (
-          <div style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', border: `1px solid ${C.border}` }}>
+      {sleep > 0 && (
+        <div className="flex items-center justify-between" style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', border: `1px solid ${C.border}` }}>
+          <div>
             <p style={{ color: C.secondary, fontSize: 11, marginBottom: 4 }}>Schlaf</p>
-            <p style={{ color: C.text, fontSize: 22, fontWeight: 600, lineHeight: 1 }}>{sleep}h</p>
-            {whoopData.sleepQuality > 0 && (
-              <p style={{ color: C.secondary, fontSize: 11, marginTop: 2 }}>{whoopData.sleepQuality}% Qualität</p>
-            )}
-            {(deep > 0 || rem > 0) && (
-              <p style={{ color: C.tertiary, fontSize: 10, marginTop: 4 }}>
-                {deep > 0 ? `${deep}h Tief` : ''}{deep > 0 && rem > 0 ? ' · ' : ''}{rem > 0 ? `${rem}h REM` : ''}
-              </p>
-            )}
-            <p style={{ color: C.primary, fontSize: 10, marginTop: 2 }}>{sleepAdvice(whoopData)}</p>
+            <p style={{ color: C.text, fontSize: 20, fontWeight: 600, lineHeight: 1 }}>{sleep.toLocaleString('de')} h</p>
           </div>
-        )}
-        <div style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', border: `1px solid ${C.border}` }}>
-          <p style={{ color: C.secondary, fontSize: 11, marginBottom: 4 }}>
-            {burned > 0 ? 'Workout' : 'Tagesverbrauch'}
-          </p>
-          <p style={{ color: C.text, fontSize: 22, fontWeight: 600, lineHeight: 1 }}>
-            {burned > 0 ? burned : daily > 0 ? daily : '–'}
-          </p>
-          {(burned > 0 || daily > 0) && (
-            <p style={{ color: C.secondary, fontSize: 11, marginTop: 2 }}>kcal</p>
-          )}
-          {strain > 0 && (
-            <p style={{ color: C.secondary, fontSize: 10, marginTop: 4 }}>
-              Strain: <strong style={{ color: C.text }}>{strain.toFixed(1)}</strong>
-            </p>
-          )}
+          <div style={{ textAlign: 'right' }}>
+            {whoopData.sleepQuality > 0 && <p style={{ color: C.secondary, fontSize: 11 }}>{whoopData.sleepQuality}% Qualität</p>}
+            {(deep > 0 || rem > 0) && (
+              <p style={{ color: C.tertiary, fontSize: 11, marginTop: 2 }}>{deep.toLocaleString('de')} h Tief · {rem.toLocaleString('de')} h REM</p>
+            )}
+            <p style={{ color: C.primary, fontSize: 11, marginTop: 2 }}>{sleepAdvice(whoopData)}</p>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* 7-day trend */}
       {whoopHistory.length > 1 && (
@@ -522,28 +436,13 @@ function ProteinTrackerCard() {
 
 // ── Adaptive TDEE Card (light) ─────────────────────────────────────────────
 function AdaptiveTDEECard() {
-  const whoopData    = useStore((s) => s.whoopData)
-  const whoopHistory = useStore((s) => s.whoopHistory)
   const profile      = useStore((s) => s.profile)
   const [open, setOpen] = useState(false)
 
-  const dailyBurn = whoopData?.dailyBurn ?? 0
-  const strain    = whoopData?.strain    ?? 8
-  const recovery  = whoopData?.recovery  ?? 50
-  const hasWhoop  = dailyBurn > 0
-
-  let deficit = -400
-  let deficitReason = 'Standarddefizit'
-  if (hasWhoop) {
-    if (strain > 15)        { deficit = -200; deficitReason = 'Hoher Strain → kleines Defizit' }
-    else if (recovery < 40) { deficit = -150; deficitReason = 'Niedrige Recovery → kleines Defizit' }
-    else if (strain < 8)    { deficitReason = 'Niedriger Strain → volles Defizit' }
-    else                    { deficitReason = 'Normaler Aktivitätstag' }
-  }
-
-  const adaptiveTarget = hasWhoop ? Math.max(1800, Math.round(dailyBurn + deficit)) : null
-  const daysOfData     = whoopHistory.length
-  const learningPct    = Math.min(100, Math.round((daysOfData / 30) * 100))
+  const base           = useStore((s) => s.getWhoopBaseBurn())
+  const adaptiveTarget = useStore((s) => s.getDailyCalorieTarget())
+  const hasWhoop       = base !== null
+  const diff           = adaptiveTarget - (base ?? 0)
 
   const wt  = Number(profile?.weight)||75, ht = Number(profile?.height)||175, ag = Number(profile?.age)||25
   const bmr = profile?.gender === 'male' ? 10*wt+6.25*ht-5*ag+5 : 10*wt+6.25*ht-5*ag-161
@@ -563,7 +462,6 @@ function AdaptiveTDEECard() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span style={{ fontSize: 11, color: C.primary }}>{daysOfData}/30d</span>
           {open ? <ChevronUp size={16} style={{ color: C.tertiary }} /> : <ChevronDown size={16} style={{ color: C.tertiary }} />}
         </div>
       </button>
@@ -574,8 +472,8 @@ function AdaptiveTDEECard() {
             {hasWhoop ? (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center' }}>
                 {[
-                  { v: dailyBurn, l: 'Verbrauch' },
-                  { v: Math.abs(deficit), l: 'Defizit' },
+                  { v: base, l: 'Verbrauch' },
+                  { v: Math.abs(diff), l: diff > 0 ? 'Überschuss' : 'Defizit' },
                   { v: adaptiveTarget, l: 'Ziel' },
                 ].map(({ v, l }) => (
                   <div key={l}>
@@ -589,18 +487,9 @@ function AdaptiveTDEECard() {
                 Formel-TDEE: <strong style={{ color: C.text }}>{formulaTarget} kcal</strong>
               </p>
             )}
-            {hasWhoop && <p style={{ color: C.tertiary, fontSize: 11, textAlign: 'center', marginTop: 6 }}>{deficitReason}</p>}
+            {hasWhoop && <p style={{ color: C.tertiary, fontSize: 11, textAlign: 'center', marginTop: 6 }}>Verbrauch: gestern laut Whoop, sonst Schnitt der letzten Tage</p>}
           </div>
 
-          <div>
-            <div className="flex justify-between" style={{ marginBottom: 6 }}>
-              <span style={{ fontSize: 12, color: C.secondary }}>Lernfortschritt</span>
-              <span style={{ fontSize: 12, color: C.primary }}>{daysOfData} Tage</span>
-            </div>
-            <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${learningPct}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
-            </div>
-          </div>
         </div>
       )}
     </div>
@@ -614,7 +503,6 @@ export default function Dashboard() {
   const activityLogs   = useStore((s) => s.activityLogs)
   const waterLogs      = useStore((s) => s.waterLogs)
   const whoopData      = useStore((s) => s.whoopData)
-  // whoopExtended not used after calorie logic refactor
   const whoopHistory   = useStore((s) => s.whoopHistory)
   const whoopLastSync  = useStore((s) => s.whoopLastSyncAt)
   const cheatDays      = useStore((s) => s.cheatDays)
@@ -624,12 +512,7 @@ export default function Dashboard() {
   const addCheatDay    = useStore((s) => s.addCheatDay)
   const removeCheatDay = useStore((s) => s.removeCheatDay)
   const setActiveTab   = useStore((s) => s.setActiveTab)
-  const setDailyScore      = useStore((s) => s.setDailyScore)
-  const scoreHistory       = useStore((s) => s.scoreHistory)
-  const apiKeys            = useStore((s) => s.apiKeys)
-  const scoreComment       = useStore((s) => s.scoreComment)
-  const scoreCommentDate   = useStore((s) => s.scoreCommentDate)
-  const setScoreComment    = useStore((s) => s.setScoreComment)
+  const whoopSyncError = useStore((s) => s.whoopSyncError)
 
   const [showBodyScan, setShowBodyScan] = useState(false)
   const [showWhoopScreen, setShowWhoopScreen] = useState(false)
@@ -645,9 +528,13 @@ export default function Dashboard() {
     if (dy > 0) setPullY(Math.min(48, dy * 0.4))
   }, [])
   const onTouchEnd = useCallback(() => {
-    if (pullY > 38) { setRefresh(true); setTimeout(() => { setRefresh(false); setPullY(0) }, 1200) }
+    if (pullY > 38) { setRefresh(true); syncWhoop({ force: true }).finally(() => { setRefresh(false); setPullY(0) }) }
     else setPullY(0)
   }, [pullY])
+
+  // Whoop zählt Schritte selbst, von Hand eintragen geht nur ohne Whoop Daten
+  const whoopSteps = whoopData?.date === today ? whoopData.steps ?? null : null
+  const steps      = whoopSteps ?? stepsToday
 
   const todayFoods = useMemo(() => foodLogs.filter((l) => l.date === today), [foodLogs])
   const todayActs  = useMemo(() => activityLogs.filter((l) => l.date === today), [activityLogs])
@@ -657,7 +544,7 @@ export default function Dashboard() {
   const protein  = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.protein  ?? 0), 0), [todayFoods])
   const fat      = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.fat      ?? 0), 0), [todayFoods])
   const carbs    = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.carbs    ?? 0), 0), [todayFoods])
-  const burned   = useMemo(() => todayActs.reduce((s, a) => s + a.caloriesBurned, 0) + Math.round(stepsToday * 0.04), [todayActs, stepsToday])
+  const burned   = useMemo(() => todayActs.reduce((s, a) => s + a.caloriesBurned, 0) + (whoopSteps === null ? Math.round(stepsToday * 0.04) : 0), [todayActs, stepsToday, whoopSteps])
 
   const target = useMemo(() => {
     if (!profile) return 2000
@@ -674,34 +561,10 @@ export default function Dashboard() {
 
   const macroT = useMemo(() => getMacroTargets(target), [target])
 
-  const adjustedTarget = useMemo(() => {
-    const goalAdjust = (() => {
-      if (!profile) return 0
-      const weeklyDelta = (Number(profile.weight) - (Number(profile.targetWeight) || Number(profile.weight))) * 7700 / (Number(profile.targetWeeks) || 12)
-      if (profile.goal === 'lose') return -weeklyDelta / 7
-      if (profile.goal === 'gain') return Math.abs(weeklyDelta) / 7
-      return 0
-    })()
-
-    // Priority 1: yesterday's WHOOP dailyBurn
-    const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1)
-    const yesterdayStr = yesterday.toISOString().split('T')[0]
-    const yesterdayEntry = whoopHistory.find((h) => h.date === yesterdayStr)
-    if (yesterdayEntry?.dailyBurn && yesterdayEntry.dailyBurn > 500) {
-      return Math.max(1500, Math.round(yesterdayEntry.dailyBurn + goalAdjust))
-    }
-
-    // Priority 2: rolling average (≥3 days)
-    const burnHistory = whoopHistory.filter((h) => h.dailyBurn && h.dailyBurn > 500).map((h) => h.dailyBurn!).slice(-14)
-    if (burnHistory.length >= 3) {
-      const avgBurn = Math.round(burnHistory.reduce((s, b) => s + b, 0) / burnHistory.length)
-      return Math.max(1500, Math.round(avgBurn + goalAdjust))
-    }
-
-    // Priority 3: profile TDEE (fallback, erste Woche nach Connect)
-    return target
-  }, [whoopHistory, target, profile])
-  const net    = calories - burned
+  // Basiert das Ziel auf Whoop, steckt Training schon drin und zählt nicht extra
+  const adjustedTarget = useStore((s) => s.getDailyCalorieTarget())
+  const whoopBased     = useStore((s) => s.getWhoopBaseBurn() !== null)
+  const net    = whoopBased ? calories : calories - burned
   const remain = adjustedTarget - net
   const waterPct = Math.min(1, water / waterGoal())
 
@@ -712,74 +575,12 @@ export default function Dashboard() {
       const ds = d.toISOString().split('T')[0]
       const c  = foodLogs.filter((l) => l.date===ds).reduce((s,f)=>s+(f.macros?.calories??0),0)
       const b  = activityLogs.filter((l) => l.date===ds).reduce((s,a)=>s+a.caloriesBurned,0)
-      if (c>0 && Math.abs((c-b)-adjustedTarget)<=200) count++
+      if (c>0 && Math.abs((whoopBased ? c : c-b)-adjustedTarget)<=200) count++
       else if (i>0) break
       d.setDate(d.getDate()-1)
     }
     return count
-  }, [foodLogs, activityLogs, adjustedTarget])
-
-  // Score
-  const nutritionScore = useMemo(() => {
-    const protGoal  = (Number(profile?.weight) || 75) * 2
-    const pRatio    = protGoal > 0 ? protein / protGoal : 0
-    const proteinSc = pRatio >= 1.0 ? 60 : pRatio >= 0.9 ? 50 : pRatio >= 0.8 ? 40 : pRatio >= 0.7 ? 25 : Math.round(pRatio * 20)
-    const deficit   = target - calories
-    const calSc     = deficit >= 0 && deficit <= 500 ? 40 : deficit > 500 ? 25 : deficit >= -100 ? 30 : Math.max(0, Math.round(30 + (deficit + 100) / 10))
-    return Math.min(100, proteinSc + calSc)
-  }, [calories, target, protein, profile])
-
-  const sportScore = useMemo(() => {
-    const strainSc  = Math.min(50, ((whoopData?.strain ?? 0) / 21) * 50)
-    const workoutSc = todayActs.length > 0 ? 30 : stepsToday >= 10000 ? 15 : 0
-    const burnedSc  = Math.min(20, (burned / 400) * 20)
-    return Math.min(100, Math.round(strainSc + workoutSc + burnedSc))
-  }, [whoopData, stepsToday, todayActs, burned])
-
-  const sleepScore = whoopData?.sleepQuality ?? 50
-  const recScore   = whoopData?.recovery     ?? 50
-
-  const dailyScore = useMemo(() => Math.round(
-    nutritionScore * 0.35 + sportScore * 0.25 + sleepScore * 0.20 + recScore * 0.20
-  ), [nutritionScore, sportScore, sleepScore, recScore])
-
-  const commentGenRef = useRef(false)
-  useEffect(() => {
-    if (dailyScore > 0) setDailyScore(today, dailyScore)
-    const apiKey = apiKeys.anthropic || apiKeys.openai
-    if (dailyScore > 0 && apiKey && profile && scoreCommentDate !== today && !commentGenRef.current) {
-      commentGenRef.current = true
-      generateScoreComment(dailyScore, nutritionScore, sportScore, sleepScore, recScore, profile.name.split(' ')[0], apiKey)
-        .then((c) => { if (c) setScoreComment(c, today) })
-        .catch(() => {})
-        .finally(() => { commentGenRef.current = false })
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dailyScore])
-
-  const scoreHistoryArr = useMemo(() => {
-    const arr: { date: string; score: number }[] = []
-    const d = new Date()
-    for (let i = 6; i >= 0; i--) {
-      const dd = new Date(d); dd.setDate(d.getDate() - i)
-      const ds = dd.toISOString().split('T')[0]
-      arr.push({ date: ds, score: scoreHistory[ds] ?? 0 })
-    }
-    return arr
-  }, [scoreHistory])
-
-  const yesterday     = useMemo(() => { const d = new Date(); d.setDate(d.getDate()-1); return d.toISOString().split('T')[0] }, [])
-  const yesterdayScore = scoreHistory[yesterday] ?? 0
-  const scoreDelta     = yesterdayScore > 0 ? dailyScore - yesterdayScore : null
-  const scoreStreak    = useMemo(() => {
-    let count = 0; const d = new Date()
-    for (let i = 0; i < 30; i++) {
-      const ds = d.toISOString().split('T')[0]
-      if ((scoreHistory[ds] ?? 0) >= 70) count++; else break
-      d.setDate(d.getDate()-1)
-    }
-    return count
-  }, [scoreHistory])
+  }, [foodLogs, activityLogs, adjustedTarget, whoopBased])
 
   const isCheatDay = cheatDays.some((c) => c.date === today)
   const bmi        = profile ? getBMI(Number(profile.weight)||0, Number(profile.height)||1) : null
@@ -828,35 +629,15 @@ export default function Dashboard() {
       {/* ── Content ─────────────────────────────────────────────── */}
       <div style={{ padding: '14px 14px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
 
-        {/* ── Score Ring Card ── */}
-        <div style={{ ...card, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16, paddingTop: 24, paddingBottom: 20 }}>
-          <DailyScoreRing score={dailyScore} size={160} />
-
-          <div style={{ textAlign: 'center' }}>
-            <p style={{ color: scoreColor(dailyScore), fontSize: 16, fontWeight: 500 }}>{scoreLabel(dailyScore)}</p>
-            {scoreDelta !== null && (
-              <p style={{ color: scoreDelta >= 0 ? C.primary : C.secondary, fontSize: 12, marginTop: 3 }}>
-                {scoreDelta >= 0 ? `+${scoreDelta}` : `${scoreDelta}`} vs. gestern
-              </p>
-            )}
-            {scoreStreak >= 3 && (
-              <p style={{ color: C.primary, fontSize: 11, marginTop: 3 }}>{scoreStreak} Tage ≥ 70</p>
-            )}
-            {scoreComment && scoreCommentDate === today && (
-              <p style={{ color: C.tertiary, fontSize: 12, marginTop: 8, fontStyle: 'italic', lineHeight: 1.5, maxWidth: 260, margin: '8px auto 0' }}>
-                {scoreComment}
-              </p>
-            )}
-          </div>
-
-          {/* Sub-scores */}
-          <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 12, borderTop: `1px solid ${C.border}` }}>
-            <ScoreRow label="Ernährung" value={nutritionScore} />
-            <ScoreRow label="Sport"     value={sportScore} />
-            <ScoreRow label="Schlaf"    value={sleepScore} />
-            <ScoreRow label="Recovery"  value={recScore} />
-          </div>
-        </div>
+        {/* ── Whoop ── */}
+        <WhoopWidget
+          whoopData={whoopData}
+          whoopHistory={whoopHistory}
+          lastSyncAt={whoopLastSync}
+          syncError={whoopSyncError}
+          onConnect={() => setActiveTab('profile')}
+          onDetails={() => setShowWhoopScreen(true)}
+        />
 
         {/* ── 2×2 Grid: Protein, Kalorien, Training, Schlaf ── */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -934,22 +715,22 @@ export default function Dashboard() {
               <Footprints size={16} style={{ color: C.primary }} strokeWidth={1.5} />
               <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Schritte</p>
             </div>
-            <p style={{ color: stepsToday >= 10000 ? C.primary : C.text, fontSize: 14, fontWeight: 600 }}>
-              {stepsToday.toLocaleString('de')}
+            <p style={{ color: steps >= 10000 ? C.primary : C.text, fontSize: 14, fontWeight: 600 }}>
+              {steps.toLocaleString('de')}
               <span style={{ color: C.tertiary, fontSize: 12, fontWeight: 400 }}> / 10.000</span>
             </p>
           </div>
           <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden', marginBottom: 12 }}>
-            <div style={{ height: '100%', width: `${Math.min(100, (stepsToday/10000)*100)}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
+            <div style={{ height: '100%', width: `${Math.min(100, (steps/10000)*100)}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
           </div>
-          <div style={{ display: 'flex', gap: 8 }}>
+          {whoopSteps === null && <div style={{ display: 'flex', gap: 8 }}>
             {[1000, 2000, 5000].map((s) => (
               <button key={s} onClick={() => setStepsToday(Math.min(50000, stepsToday + s))} className="glass-press"
                 style={{ flex: 1, padding: '8px', borderRadius: 10, border: `1px solid ${C.border}`, background: C.bg, color: C.secondary, fontSize: 13, fontWeight: 500 }}>
                 +{(s/1000).toFixed(0)}k
               </button>
             ))}
-          </div>
+          </div>}
         </div>
 
         {/* ── Makros ── */}
@@ -974,15 +755,6 @@ export default function Dashboard() {
             )
           })}
         </div>
-
-        {/* ── Whoop ── */}
-        <WhoopWidget
-          whoopData={whoopData}
-          whoopHistory={whoopHistory}
-          lastSyncAt={whoopLastSync}
-          onConnect={() => setActiveTab('profile')}
-          onDetails={() => setShowWhoopScreen(true)}
-        />
 
         {/* ── Energie-Plan ── */}
         <EnergyPlanCard whoopData={whoopData} />
@@ -1017,17 +789,10 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* ── Score Verlauf ── */}
-        <div style={card}>
-          <p style={{ color: C.secondary, fontSize: 12, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase', marginBottom: 14 }}>7-Tage Score</p>
-          <ScoreBarChart scores={scoreHistoryArr} />
-        </div>
-
         {/* ── Streak + BMI ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           {[
             { label: 'Kcal-Streak', value: streak,      unit: 'Tage', warm: streak >= 3 },
-            { label: 'Score ≥70',   value: scoreStreak, unit: 'Tage', warm: scoreStreak >= 3 },
             { label: 'BMI',         value: bmi ?? '–',  unit: '',     warm: false },
           ].map(({ label, value, unit, warm }) => (
             <div key={label} style={{ ...cardSm, textAlign: 'center', background: warm ? C.warmLight : C.card, border: `1px solid ${warm ? C.warm + '44' : C.border}` }}>

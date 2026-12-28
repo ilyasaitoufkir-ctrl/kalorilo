@@ -1,7 +1,7 @@
 import { useStore } from '../store/useStore'
 import { ChevronLeft, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
-import { syncWhoopData, refreshAccessToken } from '../lib/whoop'
+import { syncWhoop } from '../lib/whoopSync'
 
 const C = {
   primary:   '#5a8a6a',
@@ -51,36 +51,14 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
   const whoopData     = useStore((s) => s.whoopData)
   const whoopHistory  = useStore((s) => s.whoopHistory)
   const whoopTokens   = useStore((s) => s.whoopTokens)
-  const apiKeys       = useStore((s) => s.apiKeys)
-  const setWhoopData  = useStore((s) => s.setWhoopData)
-  const setWhoopTokens = useStore((s) => s.setWhoopTokens)
-  const stepsToday    = useStore((s) => s.stepsToday)
+  const syncError     = useStore((s) => s.whoopSyncError)
   const whoopLastSync = useStore((s) => s.whoopLastSyncAt)
 
   const [syncing, setSyncing] = useState(false)
-  const [syncError, setSyncError] = useState('')
 
   const handleSync = async () => {
-    if (!whoopTokens || !apiKeys.whoopClientId || !apiKeys.whoopClientSecret) return
     setSyncing(true)
-    setSyncError('')
-    try {
-      let tokens = whoopTokens
-      if (tokens.expiresAt - Date.now() < 5 * 60 * 1000) {
-        tokens = await refreshAccessToken(tokens, apiKeys.whoopClientId, apiKeys.whoopClientSecret)
-        setWhoopTokens(tokens)
-      }
-      const data = await syncWhoopData(tokens.accessToken)
-      setWhoopData({
-        recovery: data.recovery, hrv: data.hrv, restingHR: data.restingHR,
-        sleepQuality: data.sleepQuality, strain: data.strain, date: data.date,
-        sleepDuration: data.sleepDuration, deepSleep: data.deepSleep,
-        remSleep: data.remSleep, respiratoryRate: data.respiratoryRate,
-        caloriesBurned: data.caloriesBurned, dailyBurn: data.dailyBurn,
-      })
-    } catch (e) {
-      setSyncError(e instanceof Error ? e.message : 'Sync fehlgeschlagen')
-    }
+    await syncWhoop({ force: true })
     setSyncing(false)
   }
 
@@ -112,7 +90,7 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
           <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 20, textAlign: 'center', marginBottom: 16 }}>
             <p style={{ fontSize: 32, marginBottom: 8 }}>⌚</p>
             <p style={{ color: C.text, fontSize: 15, fontWeight: 500, marginBottom: 4 }}>Kein WHOOP verbunden</p>
-            <p style={{ color: C.secondary, fontSize: 13 }}>Verbinde WHOOP unter Profil → API Keys</p>
+            <p style={{ color: C.secondary, fontSize: 13 }}>Verbinde WHOOP unter Profil → Whoop</p>
           </div>
         ) : !whoopData ? (
           <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 20, textAlign: 'center', marginBottom: 16 }}>
@@ -158,6 +136,8 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
               </div>
               <StatRow label="HRV" value={whoopData.hrv > 0 ? whoopData.hrv : '—'} unit={whoopData.hrv > 0 ? 'ms' : undefined} />
               <StatRow label="Ruhepuls" value={whoopData.restingHR > 0 ? whoopData.restingHR : '—'} unit={whoopData.restingHR > 0 ? 'bpm' : undefined} />
+              {!!whoopData.spo2 && <StatRow label="Blutsauerstoff" value={whoopData.spo2} unit="%" />}
+              {!!whoopData.skinTemp && <StatRow label="Hauttemperatur" value={whoopData.skinTemp} unit="°C" />}
             </Section>
 
             {/* Schlaf */}
@@ -182,21 +162,21 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
                   </div>
                 )}
                 <p style={{ color: C.secondary, fontSize: 12, marginTop: 6 }}>
-                  {whoopData.strain > 14 ? 'Hohe Belastung' : whoopData.strain > 8 ? 'Moderate Belastung' : whoopData.strain > 0 ? 'Niedrige Belastung' : 'Keine Workouts heute'}
+                  {whoopData.strain > 14 ? 'Hohe Belastung' : whoopData.strain > 8 ? 'Moderate Belastung' : whoopData.strain > 0 ? 'Niedrige Belastung' : 'Noch keine Belastung heute'}
                 </p>
               </div>
+              {!!whoopData.avgHR && <StatRow label="Puls im Schnitt" value={whoopData.avgHR} unit="bpm" />}
+              {!!whoopData.maxHR && <StatRow label="Höchster Puls" value={whoopData.maxHR} unit="bpm" />}
             </Section>
 
             {/* Kalorien */}
             <Section title="Kalorien" icon="🔥">
-              <StatRow label="Gesamt-Verbrauch" value={whoopData.dailyBurn ? Math.round(whoopData.dailyBurn) : '—'} unit={whoopData.dailyBurn ? 'kcal' : undefined} sub="inkl. NEAT + Grundumsatz" />
+              <StatRow label="Verbrauch bis jetzt" value={whoopData.dailyBurn ? Math.round(whoopData.dailyBurn) : '—'} unit={whoopData.dailyBurn ? 'kcal' : undefined} sub="inkl. Grundumsatz" />
               <StatRow label="Workout-Kalorien" value={whoopData.caloriesBurned ? Math.round(whoopData.caloriesBurned) : '—'} unit={whoopData.caloriesBurned ? 'kcal' : undefined} />
             </Section>
 
-            {/* Aktivität (Apple Health) */}
             <Section title="Aktivität" icon="👣">
-              <StatRow label="Schritte" value={stepsToday > 0 ? stepsToday.toLocaleString('de-DE') : '—'} sub="via Apple Health" />
-              <p style={{ color: C.tertiary, fontSize: 11, marginTop: 4, fontStyle: 'italic' }}>WHOOP trackt keine Schritte — Schritte kommen aus Apple Health</p>
+              <StatRow label="Schritte" value={whoopData.steps?.toLocaleString('de-DE') ?? '—'} />
             </Section>
 
             {/* 7-Tage-Verlauf */}

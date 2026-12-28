@@ -4,9 +4,12 @@ import type {
   UserProfile, FoodLog, ActivityLog, WeightEntry, WaterLog,
   CustomRecipe, AIMessage, WhoopData, WhoopDayHistory, ApiKeys, Reminder,
   CheatDay, BeforeAfterPhoto, WeeklyPlan, TabId, DailyStats,
-  UserPersonality, CoachingProfile,
+  UserPersonality, CoachingProfile, RecentScan,
 } from '../types'
 import { DEFAULT_PERSONALITY } from '../types'
+import { formatDate } from '../utils/calculations'
+
+const MAX_RECENT_SCANS = 30
 
 interface AppState {
   // Navigation
@@ -19,6 +22,7 @@ interface AppState {
 
   // Apple Health / Steps
   stepsToday: number
+  stepsDate: string
   setStepsToday: (steps: number) => void
   healthCalories: number
   setHealthCalories: (cal: number) => void
@@ -27,8 +31,6 @@ interface AppState {
   whoopTokens: { accessToken: string; refreshToken: string; expiresAt: number } | null
   setWhoopTokens: (t: { accessToken: string; refreshToken: string; expiresAt: number }) => void
   clearWhoopTokens: () => void
-  // Extended sync data (sleep duration, burned cals from Whoop)
-  whoopExtended: { sleepDuration: number; caloriesBurned: number; date: string } | null
 
   // Social / Groups
   userId: string
@@ -81,6 +83,7 @@ interface AppState {
   whoopHistory: WhoopDayHistory[]
   setWhoopHistory: (h: WhoopDayHistory[]) => void
   whoopLastSyncAt: number   // unix ms of last successful sync
+  whoopSyncError: string
 
   // Reminders
   reminders: Reminder[]
@@ -110,10 +113,6 @@ interface AppState {
   removeSupplement: (id: string) => void
   toggleSupplement: (id: string) => void
 
-  // Daily score history (date → 0-100)
-  scoreHistory: Record<string, number>
-  setDailyScore: (date: string, score: number) => void
-
   // Extended coaching profile (from onboarding)
   coachingProfile: CoachingProfile | null
   setCoachingProfile: (p: CoachingProfile) => void
@@ -123,11 +122,6 @@ interface AppState {
   setTrainingPlan: (plan: string) => void
   nutritionPlan: string | null
   setNutritionPlan: (plan: string) => void
-
-  // Daily AI score comment (cached per day)
-  scoreComment: string
-  scoreCommentDate: string
-  setScoreComment: (comment: string, date: string) => void
 
   // Daily briefing shown once per day
   lastBriefingDate: string
@@ -146,7 +140,13 @@ interface AppState {
   portionHistory: Record<string, number>  // food name → typical grams
   updatePortionHistory: (food: string, grams: number) => void
 
+  // Zuletzt gescannt (Barcode Produkte und Teller Fotos)
+  recentScans: RecentScan[]
+  saveRecentScan: (scan: RecentScan) => void
+  removeRecentScan: (key: string) => void
+
   // Selectors
+  getWhoopBaseBurn: () => number | null
   getFoodLogsForDate: (date: string) => FoodLog[]
   getActivityLogsForDate: (date: string) => ActivityLog[]
   getStatsForDate: (date: string) => DailyStats
@@ -173,14 +173,14 @@ export const useStore = create<AppState>()(
       setDarkMode: (m) => set({ darkMode: m }),
 
       stepsToday: 0,
-      setStepsToday: (steps) => set({ stepsToday: steps }),
+      stepsDate: '',
+      setStepsToday: (steps) => set({ stepsToday: steps, stepsDate: formatDate() }),
       healthCalories: 0,
       setHealthCalories: (cal) => set({ healthCalories: cal }),
 
       whoopTokens: null,
       setWhoopTokens: (t) => set({ whoopTokens: t }),
-      clearWhoopTokens: () => set({ whoopTokens: null }),
-      whoopExtended: null,
+      clearWhoopTokens: () => set({ whoopTokens: null, whoopSyncError: '' }),
 
       userId: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2),
       firebaseConfig: null,
@@ -234,6 +234,7 @@ export const useStore = create<AppState>()(
       whoopHistory: [],
       setWhoopHistory: (h) => set({ whoopHistory: h }),
       whoopLastSyncAt: 0,
+      whoopSyncError: '',
 
       reminders: [
         { id: '1', time: '08:00', label: 'Frühstück eintragen', enabled: true },
@@ -275,11 +276,6 @@ export const useStore = create<AppState>()(
         return { supplementChecked: checked }
       }),
 
-      scoreHistory: {},
-      setDailyScore: (date, score) => set((s) => ({
-        scoreHistory: { ...s.scoreHistory, [date]: score },
-      })),
-
       coachingProfile: null,
       setCoachingProfile: (p) => set({ coachingProfile: p }),
 
@@ -287,10 +283,6 @@ export const useStore = create<AppState>()(
       setTrainingPlan: (plan) => set({ trainingPlan: plan }),
       nutritionPlan: null,
       setNutritionPlan: (plan) => set({ nutritionPlan: plan }),
-
-      scoreComment: '',
-      scoreCommentDate: '',
-      setScoreComment: (comment, date) => set({ scoreComment: comment, scoreCommentDate: date }),
 
       lastBriefingDate: '',
       setLastBriefingDate: (date) => set({ lastBriefingDate: date }),
@@ -314,15 +306,23 @@ export const useStore = create<AppState>()(
         portionHistory: { ...s.portionHistory, [food.toLowerCase()]: grams },
       })),
 
+      recentScans: [],
+      saveRecentScan: (scan) => set((s) => ({
+        recentScans: [scan, ...s.recentScans.filter((r) => r.key !== scan.key)].slice(0, MAX_RECENT_SCANS),
+      })),
+      removeRecentScan: (key) => set((s) => ({
+        recentScans: s.recentScans.filter((r) => r.key !== key),
+      })),
+
       clearUserData: () => set({
         profile: null,
         foodLogs: [], activityLogs: [], weightHistory: [], waterLogs: [],
         customRecipes: [], aiMessages: [], kaloMessages: [], whoopData: null,
         cheatDays: [], beforeAfterPhotos: [], weeklyPlans: [],
         apiKeys: defaultApiKeys, activeTab: 'home',
-        whoopTokens: null, groupIds: [],
+        whoopTokens: null, whoopHistory: [], whoopLastSyncAt: 0, whoopSyncError: '', groupIds: [],
         userPersonality: DEFAULT_PERSONALITY, portionHistory: {},
-        trainingPlan: null, nutritionPlan: null, scoreComment: '', scoreCommentDate: '', lastBriefingDate: '',
+        trainingPlan: null, nutritionPlan: null, recentScans: [], lastBriefingDate: '',
       }),
 
       getFoodLogsForDate: (date) => get().foodLogs.filter((l) => l.date === date),
@@ -335,6 +335,8 @@ export const useStore = create<AppState>()(
         const totalCalories = foods.reduce((s, f) => s + f.macros.calories, 0)
         const caloriesBurned = activities.reduce((s, a) => s + a.caloriesBurned, 0)
         const target = get().getDailyCalorieTarget()
+        // Ein Whoop Ziel enthält Training schon, sonst würde es doppelt zählen
+        const extraBurn = get().getWhoopBaseBurn() ? 0 : caloriesBurned
         return {
           date,
           totalCalories,
@@ -344,7 +346,7 @@ export const useStore = create<AppState>()(
           caloriesBurned,
           waterAmount: water,
           steps: activities.reduce((s, a) => s + (a.steps ?? 0), 0),
-          goalMet: Math.abs((totalCalories - caloriesBurned) - target) <= 200,
+          goalMet: Math.abs((totalCalories - extraBurn) - target) <= 200,
         }
       },
 
@@ -365,8 +367,18 @@ export const useStore = create<AppState>()(
         return streak
       },
 
+      getWhoopBaseBurn: () => {
+        const days = get().whoopHistory.filter((h) => (h.dailyBurn ?? 0) > 500)
+        const d = new Date()
+        d.setDate(d.getDate() - 1)
+        const yesterday = days.find((h) => h.date === formatDate(d))
+        if (yesterday) return yesterday.dailyBurn!
+        if (days.length < 3) return null
+        return Math.round(days.reduce((s, h) => s + h.dailyBurn!, 0) / days.length)
+      },
+
       getDailyCalorieTarget: () => {
-        const { profile, whoopData, whoopHistory } = get()
+        const { profile, whoopData } = get()
         if (!profile) return 2000
         const { age, weight, height, gender, activityLevel, goal, targetWeight, targetWeeks } = profile
         // Mifflin-St Jeor BMR
@@ -381,26 +393,11 @@ export const useStore = create<AppState>()(
         else if (goal === 'gain') goalAdjust = Math.abs(weeklyDelta) / 7
         const profileBase = Math.max(1200, Math.round(tdee + goalAdjust))
 
-        // Priority 1: yesterday's WHOOP dailyBurn as today's target
-        const yesterday = new Date()
-        yesterday.setDate(yesterday.getDate() - 1)
-        const yesterdayStr = yesterday.toISOString().split('T')[0]
-        const yesterdayEntry = whoopHistory.find((h) => h.date === yesterdayStr)
-        if (yesterdayEntry?.dailyBurn && yesterdayEntry.dailyBurn > 500) {
-          return Math.max(1500, Math.round(yesterdayEntry.dailyBurn + goalAdjust))
-        }
+        // Whoop: Verbrauch von gestern, sonst Schnitt der letzten Tage
+        const base = get().getWhoopBaseBurn()
+        if (base) return Math.max(1500, Math.round(base + goalAdjust))
 
-        // Priority 2: rolling average (≥3 days) as fallback
-        const burnHistory = whoopHistory
-          .filter((h) => h.dailyBurn && h.dailyBurn > 500)
-          .map((h) => h.dailyBurn!)
-          .slice(-14)
-        if (burnHistory.length >= 3) {
-          const avgBurn = Math.round(burnHistory.reduce((s, b) => s + b, 0) / burnHistory.length)
-          return Math.max(1500, Math.round(avgBurn + goalAdjust))
-        }
-
-        // Priority 3: profile TDEE + soft WHOOP adjustment (first week after connect)
+        // Ohne Verlauf: Profil Formel mit kleiner Recovery Anpassung
         if (whoopData?.recovery) {
           const r = whoopData.recovery
           if (r < 34) return Math.max(1200, profileBase - 150)
@@ -411,6 +408,21 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'kalorilo-store',
+      version: 1,
+      // Einmalig: schon früher geloggte Barcode Produkte in "Zuletzt gescannt" übernehmen
+      migrate: (persisted, version) => {
+        const state = persisted as AppState
+        if (version < 1) {
+          const seen = new Set<string>()
+          state.recentScans = [...(state.foodLogs ?? [])].reverse().flatMap((l): RecentScan[] => {
+            const { barcode, id, name } = l.foodItem
+            if (!barcode || seen.has(barcode)) return []
+            seen.add(barcode)
+            return [{ kind: 'product', key: `p-${id}`, name, barcode, food: l.foodItem, amount: l.amount, scannedAt: l.timestamp }]
+          }).slice(0, MAX_RECENT_SCANS)
+        }
+        return state
+      },
       // Nach der Hydration: env-Keys einsetzen falls im Store leer
       onRehydrateStorage: () => (state) => {
         if (!state) return
@@ -418,6 +430,8 @@ export const useStore = create<AppState>()(
         const envOAI  = import.meta.env.VITE_OPENAI_KEY ?? ''
         if (envAnth && !state.apiKeys.anthropic) state.apiKeys.anthropic = envAnth
         if (envOAI  && !state.apiKeys.openai)    state.apiKeys.openai    = envOAI
+        // Manuelle Schritte gelten nur für den Tag, an dem sie eingetragen wurden
+        if (state.stepsDate !== formatDate()) state.stepsToday = 0
         // Migrate old tab IDs
         if ((state.activeTab as string) === 'dashboard') state.activeTab = 'home'
         if ((state.activeTab as string) === 'fridge') state.activeTab = 'ai'
@@ -427,9 +441,9 @@ export const useStore = create<AppState>()(
       partialize: (state) => ({
         darkMode: state.darkMode,
         stepsToday: state.stepsToday,
+        stepsDate: state.stepsDate,
         healthCalories: state.healthCalories,
         whoopTokens: state.whoopTokens,
-        whoopExtended: state.whoopExtended,
         userId: state.userId,
         firebaseConfig: state.firebaseConfig,
         groupIds: state.groupIds,
@@ -443,6 +457,7 @@ export const useStore = create<AppState>()(
         aiMessages: state.aiMessages,
         whoopData: state.whoopData,
         whoopHistory: state.whoopHistory,
+        whoopLastSyncAt: state.whoopLastSyncAt,
         reminders: state.reminders,
         cheatDays: state.cheatDays,
         beforeAfterPhotos: state.beforeAfterPhotos,
@@ -450,11 +465,12 @@ export const useStore = create<AppState>()(
         supplements: state.supplements,
         supplementChecked: state.supplementChecked,
         coachingProfile: state.coachingProfile,
-        scoreHistory: state.scoreHistory,
+        recentScans: state.recentScans,
+        userPersonality: state.userPersonality,
+        kaloMessages: state.kaloMessages,
+        portionHistory: state.portionHistory,
         trainingPlan: state.trainingPlan,
         nutritionPlan: state.nutritionPlan,
-        scoreComment: state.scoreComment,
-        scoreCommentDate: state.scoreCommentDate,
         lastBriefingDate: state.lastBriefingDate,
       }),
     }

@@ -1,13 +1,15 @@
 /**
- * Vercel Serverless Function – WHOOP Developer API Proxy
- * Proxies all WHOOP data requests server-side to avoid browser CORS restrictions.
- * Usage: GET /api/whoop-data?path=/recovery&start=...&end=...&limit=1
- * Authorization header is forwarded as-is.
+ * Vercel Serverless Function – WHOOP Developer API v2 Proxy
+ * Leitet Datenabfragen serverseitig weiter, weil WHOOP keine Browser Anfragen (CORS) erlaubt.
+ * Usage: GET /api/whoop-data?path=/cycle&start=...&end=...&limit=10
  */
+const ALLOWED_PATHS = new Set(['/cycle', '/recovery', '/activity/sleep', '/activity/workout'])
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*')
   res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS')
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
+  res.setHeader('Cache-Control', 'no-store')
 
   if (req.method === 'OPTIONS') return res.status(200).end()
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method not allowed' })
@@ -15,20 +17,20 @@ export default async function handler(req, res) {
   const { path, ...queryParams } = req.query
   const authorization = req.headers.authorization
 
-  if (!path) return res.status(400).json({ error: 'path query param required' })
+  if (!ALLOWED_PATHS.has(path)) return res.status(400).json({ error: 'Unknown path' })
   if (!authorization) return res.status(401).json({ error: 'Authorization header required' })
 
-  // Forward all remaining query params to WHOOP
   const qs = new URLSearchParams(queryParams).toString()
-  const url = `https://api.prod.whoop.com/developer/v1${path}${qs ? '?' + qs : ''}`
+  const url = `https://api.prod.whoop.com/developer/v2${path}${qs ? '?' + qs : ''}`
 
   try {
-    const response = await fetch(url, {
-      headers: { Authorization: authorization },
-    })
-    const data = await response.json()
+    const response = await fetch(url, { headers: { Authorization: authorization } })
+    // Fehlerantworten (401, 429) kommen teils ohne JSON Body
+    const text = await response.text()
+    let data
+    try { data = JSON.parse(text) } catch { data = { error: text || response.statusText } }
     return res.status(response.status).json(data)
   } catch (e) {
-    return res.status(500).json({ error: String(e) })
+    return res.status(502).json({ error: String(e) })
   }
 }

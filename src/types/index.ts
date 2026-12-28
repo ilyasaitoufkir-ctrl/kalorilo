@@ -119,7 +119,12 @@ export interface WhoopData {
   remSleep?: number        // hours
   respiratoryRate?: number // breaths/min
   caloriesBurned?: number  // kcal from workouts
-  dailyBurn?: number       // kcal total from cycle
+  dailyBurn?: number       // kcal des laufenden Whoop Zyklus bis jetzt
+  steps?: number | null    // Schritte des laufenden Zyklus, null = keine Daten
+  avgHR?: number
+  maxHR?: number
+  spo2?: number            // %
+  skinTemp?: number        // °C
 }
 
 export interface WhoopDayHistory {
@@ -130,8 +135,28 @@ export interface WhoopDayHistory {
   sleepDuration: number
   strain: number
   caloriesBurned: number
-  dailyBurn?: number   // total cycle burn incl. NEAT (from /cycle endpoint)
+  dailyBurn?: number   // nur abgeschlossene Zyklen, sonst undefined
+  steps?: number | null
 }
+
+// ── Zuletzt gescannt ───────────────────────────────────────────────────────
+export interface ScannedMealItem {
+  name: string
+  amount: number
+  calories: number
+  protein: number
+  fat: number
+  carbs: number
+}
+
+export type RecentScan = {
+  key: string
+  name: string
+  scannedAt: number
+} & (
+  | { kind: 'product'; barcode?: string; food: FoodItem; amount: number }  // amount = zuletzt genutzte Menge in g
+  | { kind: 'meal'; items: ScannedMealItem[] }
+)
 
 export interface ApiKeys {
   anthropic: string

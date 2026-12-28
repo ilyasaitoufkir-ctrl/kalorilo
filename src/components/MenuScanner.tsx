@@ -48,6 +48,7 @@ export default function MenuScanner({ onClose, remainingCalories, remainingProte
   const fileRef = useRef<HTMLInputElement>(null)
 
   const addFoodLog = useStore((s) => s.addFoodLog)
+  const saveRecentScan = useStore((s) => s.saveRecentScan)
   const apiKeys    = useStore((s) => s.apiKeys)
   const apiKey     = apiKeys.anthropic || apiKeys.openai
 
@@ -96,6 +97,10 @@ export default function MenuScanner({ onClose, remainingCalories, remainingProte
       foodItem: { id: uid(), name: d.name, category: '🍽️ Restaurant', macros: { calories: cals, protein: prot, fat, carbs } },
       amount: 1, macros: { calories: cals, protein: prot, fat, carbs },
       timestamp: Date.now(), aiEstimated: true,
+    })
+    saveRecentScan({
+      kind: 'meal', key: `m-${d.name.trim().toLowerCase()}`, name: d.name, scannedAt: Date.now(),
+      items: [{ name: d.name, amount: 1, calories: cals, protein: prot, fat, carbs }],
     })
     setDishes((prev) => prev.map((dish, idx) => idx === i ? { ...dish, added: true } : dish))
     toast.success(`${d.name} hinzugefügt!`)

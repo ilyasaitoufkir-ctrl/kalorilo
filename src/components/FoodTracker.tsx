@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
-import { Search, Camera, Trash2, X, ScanLine, PenLine, Plus, ArrowLeft, Mic, Loader, ChevronRight } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Search, Camera, Trash2, X, ScanLine, PenLine, Plus, ArrowLeft, Mic, Loader, ChevronRight, History } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { ALL_FOODS, FOOD_CATEGORIES, BRANDED_PRODUCTS, searchFoods, calculateMacros } from '../data/foodDatabase'
 import { formatDate, uid } from '../utils/calculations'
@@ -9,7 +10,8 @@ import VoiceInput from './VoiceInput'
 import { lazy, Suspense } from 'react'
 const BarcodeScanner = lazy(() => import('./BarcodeScanner'))
 import PhotoFoodScanner from './PhotoFoodScanner'
-import type { FoodItem, MealType } from '../types'
+import RecentScanList from './RecentScanList'
+import type { FoodItem, MealType, RecentScan, ScannedMealItem } from '../types'
 import toast from 'react-hot-toast'
 import MenuScanner from './MenuScanner'
 
@@ -23,9 +25,22 @@ const MEALS: { id: MealType; emoji: string; label: string }[] = [
 ]
 
 
+type SheetView = 'main'|'search'|'barcode'|'manual'|'photo'|'recent'|'meal'
+
+function mealForNow(): MealType {
+  const h = new Date().getHours()
+  if (h >= 5 && h < 11)  return 'breakfast'
+  if (h >= 11 && h < 15) return 'lunch'
+  if (h >= 17 && h < 22) return 'dinner'
+  return 'snack'
+}
+
 // ── Add Sheet ──────────────────────────────────────────────────────────────
-function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => void }) {
-  const [view, setView]         = useState<'main'|'search'|'barcode'|'manual'|'photo'>('main')
+function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { mealType: MealType; initialView?: SheetView; onClose: () => void }) {
+  const [mealType, setMealType] = useState(initialMeal)
+  const [view, setView]         = useState<SheetView>(initialView)
+  const [pickedMeal, setPickedMeal] = useState<{ name: string; items: ScannedMealItem[] }|null>(null)
+  const [portion, setPortion]   = useState(1)
   const [query, setQuery]       = useState('')
   const [results, setResults]   = useState<FoodItem[]>([])
   const [selected, setSelected] = useState<FoodItem|null>(null)
@@ -39,16 +54,70 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
   const [manualForm, setManualForm] = useState({ name:'', cal:'', protein:'', fat:'', carbs:'' })
   const [activeCategory, setActiveCategory] = useState('⭐ Markenartikel')
   const addFoodLog = useStore((s) => s.addFoodLog)
+  const recentScans    = useStore((s) => s.recentScans)
+  const saveRecentScan = useStore((s) => s.saveRecentScan)
   const apiKeys    = useStore((s) => s.apiKeys)
 
 
   const handleSearch = (q: string) => { setQuery(q); setResults(q.length>=2 ? searchFoods(q) : []) }
   const pick = (f: FoodItem) => { setSelected(f); setAmount(String(f.serving??100)) }
+
+  const saveProduct = (food: FoodItem, barcode?: string) => {
+    saveRecentScan({ kind:'product', key:`p-${food.id}`, name:food.name, barcode, food, amount:food.serving??100, scannedAt:Date.now() })
+  }
+
+  const pickRecent = (scan: RecentScan) => {
+    if (scan.kind === 'product') {
+      setSelected(scan.food); setAmount(String(scan.amount)); setView('search')
+    } else {
+      setPickedMeal(scan); setPortion(1); setView('meal')
+    }
+  }
+
+  const logMealItems = (items: ScannedMealItem[]) => items.forEach((item) => {
+    const m = { calories: item.calories, protein: item.protein, fat: item.fat, carbs: item.carbs, fiber: 0 }
+    addFoodLog({ id: uid(), date: today, mealType, foodItem: { id: uid(), name: item.name, category: 'KI-Schätzung', macros: m }, amount: item.amount, macros: m, timestamp: Date.now(), aiEstimated: true })
+  })
+
+  const portionItems = (pickedMeal?.items ?? []).map((i) => ({
+    ...i,
+    amount:   Math.round(i.amount * portion * 10) / 10,
+    calories: Math.round(i.calories * portion),
+    protein:  Math.round(i.protein * portion * 10) / 10,
+    fat:      Math.round(i.fat * portion * 10) / 10,
+    carbs:    Math.round(i.carbs * portion * 10) / 10,
+  }))
+
+  const addPickedMeal = () => {
+    if (!pickedMeal) return
+    logMealItems(portionItems)
+    toast.success(`${pickedMeal.name} hinzugefügt!`)
+    onClose()
+  }
+
+  // Schon gescannte Produkte kommen ohne Internet aus der Liste
+  const lookupBarcode = async (code: string): Promise<boolean> => {
+    const saved = recentScans.find((r) => r.kind === 'product' && r.barcode === code)
+    if (saved?.kind === 'product') {
+      setSelected(saved.food); setAmount(String(saved.amount))
+      saveRecentScan({ ...saved, scannedAt: Date.now() })
+      return true
+    }
+    const f = (await fetchByBarcode(code)) ?? (await searchUSDA(code))
+    if (!f) return false
+    pick(f)
+    saveProduct(f, code)
+    return true
+  }
+
   const macro = selected ? calculateMacros(selected, parseFloat(amount)||100) : null
 
   const addSelected = () => {
     if (!selected||!macro) return
     addFoodLog({ id:uid(), date:today, mealType, foodItem:selected, amount:parseFloat(amount)||100, macros:macro, timestamp:Date.now() })
+    // Gescannte Produkte merken sich die zuletzt genutzte Menge
+    const scan = recentScans.find((r) => r.key === `p-${selected.id}`)
+    if (scan?.kind === 'product') saveRecentScan({ ...scan, amount:parseFloat(amount)||100, scannedAt:Date.now() })
     toast.success(`${selected.name} hinzugefügt!`)
     onClose()
   }
@@ -57,15 +126,10 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
     if (!barcodeVal) return
     setLoading(true)
     setBarcodeStatus('idle')
-    // 1. Open Food Facts (größte kostenlose DB)
-    let f = await fetchByBarcode(barcodeVal)
-    // 2. Fallback: USDA FoodData Central
-    if (!f) {
-      f = await searchUSDA(barcodeVal)
-    }
+    setSelected(null)
+    const found = await lookupBarcode(barcodeVal)
     setLoading(false)
-    if (f) { pick(f); setBarcodeStatus('found') }
-    else   { setBarcodeStatus('notfound') }
+    setBarcodeStatus(found ? 'found' : 'notfound')
   }
 
   // Called when ZXing camera scanner detects a barcode
@@ -75,15 +139,13 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
     setBarcodeStatus('idle')
     setLoading(true)
     toast.loading(`Suche Produkt ${code}…`, { id: 'barcode-lookup' })
-    let f = await fetchByBarcode(code)
-    if (!f) f = await searchUSDA(code)
+    setSelected(null)
+    const found = await lookupBarcode(code)
     setLoading(false)
     toast.dismiss('barcode-lookup')
-    if (f) {
-      pick(f)
+    if (found) {
       setBarcodeStatus('found')
       setView('barcode')     // show the result view
-      toast.success(`✅ ${f.name}`)
     } else {
       setBarcodeStatus('notfound')
       setView('barcode')
@@ -102,6 +164,8 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
           macros: nutrients, serving: 100,
         }
         pick(food)
+        saveProduct(food, barcodeVal || undefined)
+        setBarcodeStatus('found')
         toast.success(`KI-Schätzung für „${productNameSuggestion}" geladen`)
       } else {
         toast.error('KI konnte keine Nährwerte finden')
@@ -110,11 +174,9 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
     setLoading(false)
   }
 
-  const handlePhotoScannerConfirm = (items: { name: string; amount: number; calories: number; protein: number; fat: number; carbs: number }[], description: string) => {
-    items.forEach((item) => {
-      const m = { calories: item.calories, protein: item.protein, fat: item.fat, carbs: item.carbs, fiber: 0 }
-      addFoodLog({ id: uid(), date: today, mealType, foodItem: { id: uid(), name: item.name, category: 'KI-Schätzung', macros: m }, amount: item.amount, macros: m, timestamp: Date.now(), aiEstimated: true })
-    })
+  const handlePhotoScannerConfirm = (items: ScannedMealItem[], description: string) => {
+    logMealItems(items)
+    saveRecentScan({ kind:'meal', key:`m-${description.trim().toLowerCase()}`, name:description, items, scannedAt:Date.now() })
     toast.success(`${items.length} Zutaten aus „${description}" gespeichert!`)
     onClose()
   }
@@ -131,7 +193,8 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
   const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(74,140,92,0.1)', borderRadius: 16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
   const btnStyle   = { minHeight: 50 } as const
 
-  return (
+  // Portal, sonst liegt die Navigation über den Buttons am unteren Rand
+  return createPortal(
     <>
     {/* ── Camera Barcode Scanner overlay (lazy – loads @zxing only on demand) ── */}
     {showCameraScanner && (
@@ -161,13 +224,13 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pb-4 pt-1 flex-shrink-0">
           {view !== 'main' && (
-            <button onClick={() => { setView('main'); setSelected(null) }}
+            <button onClick={() => { setView('main'); setSelected(null); setPickedMeal(null) }}
               className="glass-sm glass-press w-10 h-10 flex items-center justify-center flex-shrink-0">
               <ArrowLeft size={17} style={{ color:'var(--text-2)' }} />
             </button>
           )}
           <h2 className="flex-1 text-lg font-black" style={{ color:'var(--text-1)' }}>
-            {{ main:'Essen hinzufügen', search:'Suchen', barcode:'Barcode', manual:'Manuell', photo:'📸 KI-Analyse' }[view]}
+            {{ main:'Essen hinzufügen', search:'Suchen', barcode:'Barcode', manual:'Manuell', photo:'📸 KI-Analyse', recent:'Zuletzt gescannt', meal:'Portion wählen' }[view]}
           </h2>
           <button onClick={onClose} className="glass-sm glass-press w-10 h-10 flex items-center justify-center flex-shrink-0">
             <X size={17} style={{ color:'var(--text-2)' }} />
@@ -175,6 +238,20 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
         </div>
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 space-y-3" style={{ paddingBottom:'calc(max(env(safe-area-inset-bottom),20px) + 48px)' }}>
+
+          {/* Über den Schnellzugriff geöffnet: Mahlzeit ist nur geraten, daher änderbar */}
+          {initialView === 'recent' && (
+            <div className="flex gap-1.5">
+              {MEALS.map((m) => (
+                <button key={m.id} onClick={() => setMealType(m.id)}
+                  className="flex-1 py-2.5 rounded-2xl text-xs font-bold glass-press truncate"
+                  style={mealType===m.id
+                    ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)', color:'var(--gold)' }
+                    : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-2)' }
+                  }>{m.label}</button>
+              ))}
+            </div>
+          )}
 
           {/* Main view */}
           {view === 'main' && (
@@ -192,6 +269,21 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
                   <p className="text-xs text-left" style={{ color:'var(--text-3)' }}>„Ich habe Hähnchen gegessen…"</p>
                 </div>
               </button>
+
+              {/* Zuletzt gescannt */}
+              {recentScans.length > 0 && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <p className="label">Zuletzt gescannt</p>
+                    {recentScans.length > 3 && (
+                      <button onClick={() => setView('recent')} className="glass-press text-xs font-bold py-1" style={{ color:'var(--gold)' }}>
+                        Alle {recentScans.length}
+                      </button>
+                    )}
+                  </div>
+                  <RecentScanList limit={3} onPick={pickRecent} />
+                </div>
+              )}
 
               {/* Options */}
               {[
@@ -234,6 +326,40 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
                 </div>
               </div>
             </>
+          )}
+
+          {/* Zuletzt gescannt, ganze Liste */}
+          {view === 'recent' && <RecentScanList onPick={pickRecent} />}
+
+          {/* Gescanntes Gericht erneut eintragen */}
+          {view === 'meal' && pickedMeal && (
+            <div className="space-y-4">
+              <div className="glass p-4">
+                <p className="font-black" style={{ color:'var(--text-1)' }}>{pickedMeal.name}</p>
+                <div className="space-y-1.5 mt-3">
+                  {portionItems.map((i, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-3 text-sm">
+                      <span className="truncate" style={{ color:'var(--text-2)' }}>{i.name}</span>
+                      <span className="flex-shrink-0 font-semibold" style={{ color:'var(--text-1)' }}>{i.calories} kcal</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-right font-black mt-3" style={{ color:'var(--gold)' }}>
+                  {portionItems.reduce((s, i) => s + i.calories, 0)} kcal · {Math.round(portionItems.reduce((s, i) => s + i.protein, 0))} g Eiweiß
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {[[0.5,'½'],[1,'1'],[1.5,'1½'],[2,'2']].map(([v,l]) => (
+                  <button key={l} onClick={() => setPortion(Number(v))} aria-label={`${l} Portionen`}
+                    className="flex-1 py-3 rounded-2xl text-sm font-bold glass-press transition-all"
+                    style={portion===v
+                      ? { background:'var(--grad-gold)', color:'#fff' }
+                      : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-2)' }
+                    }>{l}</button>
+                ))}
+              </div>
+              <button onClick={addPickedMeal} className="btn-gold w-full py-4 text-base" style={btnStyle}>Hinzufügen</button>
+            </div>
           )}
 
           {/* Voice view */}
@@ -439,7 +565,8 @@ function AddSheet({ mealType, onClose }: { mealType: MealType; onClose: () => vo
         </div>
       </div>
     </div>
-    </>
+    </>,
+    document.body,
   )
 }
 
@@ -448,6 +575,7 @@ export default function FoodTracker() {
   const [addingMeal, setAddingMeal]       = useState<MealType|null>(null)
   const [expandedMeal, setExpandedMeal]   = useState<MealType>('breakfast')
   const [showMenuScanner, setShowMenuScanner] = useState(false)
+  const [showRecent, setShowRecent] = useState(false)
   const allFoodLogs   = useStore((s) => s.foodLogs)
   const removeFoodLog = useStore((s) => s.removeFoodLog)
   const profile       = useStore((s) => s.profile)
@@ -485,6 +613,13 @@ export default function FoodTracker() {
             style={{ height: 50, background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.25)', color: '#8b5cf6' }}
           >
             <span>📸</span> Menü scannen
+          </button>
+          <button
+            onClick={() => setShowRecent(true)}
+            className="flex-1 flex items-center justify-center gap-2 rounded-2xl font-bold text-sm"
+            style={{ height: 50, background: 'var(--gold-dim)', border: '1px solid rgba(74,140,92,0.25)', color: 'var(--gold)', whiteSpace: 'nowrap' }}
+          >
+            <History size={16} /> Zuletzt gescannt
           </button>
         </div>
       </div>
@@ -540,13 +675,15 @@ export default function FoodTracker() {
       </div>
 
       {addingMeal && <AddSheet mealType={addingMeal} onClose={()=>setAddingMeal(null)} />}
-      {showMenuScanner && (
+      {showRecent && <AddSheet mealType={mealForNow()} initialView="recent" onClose={()=>setShowRecent(false)} />}
+      {showMenuScanner && createPortal(
         <MenuScanner
           onClose={() => setShowMenuScanner(false)}
           remainingCalories={remainingCals}
           remainingProtein={remainingProt}
           calorieTarget={calorieTarget}
-        />
+        />,
+        document.body,
       )}
     </div>
   )
