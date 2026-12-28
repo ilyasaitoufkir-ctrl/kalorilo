@@ -100,9 +100,26 @@ export default function AIAdvisor() {
     coachingProfile.mainGoals.length  ? `Hauptziele: ${coachingProfile.mainGoals.join(', ')}` : '',
   ].filter(Boolean).join(' | ') : ''
 
+  const goals      = useStore((s) => s.goals)
+  const moneySteps = useStore((s) => s.moneySteps)
+  const nextStep   = moneySteps.find((s) => !s.doneAt)?.text
+  const goalContext = [
+    goals.food.title  && `Ziel Ernährung: ${goals.food.title}`,
+    goals.sport.title && `Ziel Sport: ${goals.sport.title}`,
+    goals.money.title && `Ziel Geld: ${goals.money.title}`,
+    nextStep          && `Nächster Schritt beim Geld: ${nextStep}`,
+  ].filter(Boolean).join(' | ')
+  const whoopContext = whoopData ? [
+    `Whoop vom ${whoopData.date}: Recovery ${whoopData.recovery}%, Schlaf ${whoopData.sleepDuration ?? '?'}h, Belastung ${whoopData.strain} von 21, Verbrauch bis jetzt ${whoopData.dailyBurn ?? '?'} kcal`,
+    whoopData.steps != null ? `${whoopData.steps} Schritte` : '',
+    whoopHistory.length ? `Recovery letzte Tage: ${whoopHistory.slice(-7).map((d) => d.recovery).join(', ')}` : '',
+  ].filter(Boolean).join(', ') : ''
+
   const context = [
     `${profile?.name}, Ziel: ${profile?.goal==='lose'?'Abnehmen':profile?.goal==='gain'?'Zunehmen':'Halten'}`,
     `Kalorienziel: ${target}, Heute: ${Math.round(todayCals)} kcal, Noch: ${Math.round(target-todayCals)} kcal`,
+    whoopContext,
+    goalContext,
     cpContext,
   ].filter(Boolean).join(' · ')
   const medTargets = useMemo(() => profile ? computeTargets(profile, target) : null, [profile, target])

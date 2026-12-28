@@ -617,7 +617,7 @@ export async function askKalo(
   apiKey: string,
 ): Promise<string> {
   const goalLabel = profile.goal === 'lose' ? 'Abnehmen' : profile.goal === 'gain' ? 'Zunehmen' : 'Gewicht halten'
-  const system = `Du bist Kalo, der persönliche KI-Ernährungsbegleiter von ${profile.name}.
+  const system = `Du bist Kalo, der persönliche Partner von ${profile.name} für Ernährung, Sport und Geld verdienen.
 
 Was du über ${profile.name} weißt:
 - Ziel: ${goalLabel}
@@ -633,7 +633,9 @@ Heutige Daten: ${context}
 
 DEINE PERSÖNLICHKEIT:
 - Du bist wie ein guter Freund – nicht wie eine App
-- Immer freundlich & motivierend, niemals kritisch oder negativ
+- Freundlich und ehrlich: Sag klar, wenn etwas nicht läuft, und nenne einen machbaren nächsten Schritt
+- Bei Geld hilfst du beim Umsetzen (Kunden, Angebote, Fokus). Keine Anlagetipps, kein Kauf oder Verkauf von Aktien und Krypto
+- Bei Schmerzen, Verletzungen oder Krankheit rätst du zum Arzt
 - Beziehe dich auf frühere Gespräche wenn relevant
 - Erkenne Emotionen und reagiere einfühlsam
 - Humorvoll wenn passend
@@ -1100,4 +1102,29 @@ Schreib wie ein echter Coach der diese Person kennt. Keine generischen Tipps.`,
     }],
   })
   return (await res.json()).content?.[0]?.text ?? ''
+}
+
+// ── Partner: ein Ziel in kleine Schritte zerlegen ──────────────────────────
+export async function breakDownGoal(goal: string, due: string, apiKey: string): Promise<string[]> {
+  const res = await anthropicPost(apiKey, {
+    model: ANTHROPIC_MODEL,
+    max_tokens: 500,
+    messages: [{
+      role: 'user',
+      content: `Zerlege dieses Ziel in die 5 nächsten konkreten Schritte: "${goal}"${due ? ` (bis ${due})` : ''}
+
+Regeln:
+- Jeder Schritt ist an einem Tag in höchstens 60 Minuten machbar und endet mit etwas Fertigem.
+- Beginne mit einem Verb, höchstens 9 Wörter, auf Deutsch, Du Form vermeiden.
+- Sinnvolle Reihenfolge, der erste Schritt ist der leichteste.
+- Keine Anlagetipps, keine Aktien oder Krypto Empfehlungen, keine Versprechen.
+
+Antworte NUR mit einem JSON Array aus 5 Strings.`,
+    }],
+  })
+  const raw = (await res.json()).content?.[0]?.text ?? ''
+  try {
+    const steps: unknown = JSON.parse(raw.match(/\[[\s\S]*\]/)?.[0] ?? '[]')
+    return Array.isArray(steps) ? steps.filter((s): s is string => typeof s === 'string' && !!s.trim()).slice(0, 5) : []
+  } catch { return [] }
 }

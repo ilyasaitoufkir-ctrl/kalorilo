@@ -5,12 +5,16 @@ import type {
   CustomRecipe, AIMessage, WhoopData, WhoopDayHistory, ApiKeys, Reminder,
   CheatDay, BeforeAfterPhoto, WeeklyPlan, TabId, DailyStats,
   UserPersonality, CoachingProfile, RecentScan, CalorieGoal,
+  Area, PartnerGoal, MoneyStep, DayChecks,
 } from '../types'
 import { DEFAULT_PERSONALITY } from '../types'
 import { formatDate } from '../utils/calculations'
 import { calorieBreakdown, proteinTarget, DEFAULT_CALORIE_GOAL } from '../utils/calorieTarget'
 
 const MAX_RECENT_SCANS = 30
+const EMPTY_GOALS: Record<Area, PartnerGoal> = {
+  food: { title: '', due: '' }, sport: { title: '', due: '' }, money: { title: '', due: '' },
+}
 
 interface AppState {
   // Navigation
@@ -142,6 +146,16 @@ interface AppState {
   // Portion history (photo scanner learning)
   portionHistory: Record<string, number>  // food name → typical grams
   updatePortionHistory: (food: string, grams: number) => void
+
+  // Partner: Ziele, Tageshaken und nächste Schritte
+  goals: Record<Area, PartnerGoal>
+  setGoal: (area: Area, goal: PartnerGoal) => void
+  trainingsPerWeek: number
+  setTrainingsPerWeek: (n: number) => void
+  dayChecks: Record<string, DayChecks>
+  setDayCheck: (date: string, area: Area, done: boolean) => void
+  moneySteps: MoneyStep[]
+  setMoneySteps: (steps: MoneyStep[]) => void
 
   // Zuletzt gescannt (Barcode Produkte und Teller Fotos)
   recentScans: RecentScan[]
@@ -312,6 +326,17 @@ export const useStore = create<AppState>()(
         portionHistory: { ...s.portionHistory, [food.toLowerCase()]: grams },
       })),
 
+      goals: EMPTY_GOALS,
+      setGoal: (area, goal) => set((s) => ({ goals: { ...s.goals, [area]: goal } })),
+      trainingsPerWeek: 4,
+      setTrainingsPerWeek: (trainingsPerWeek) => set({ trainingsPerWeek }),
+      dayChecks: {},
+      setDayCheck: (date, area, done) => set((s) => ({
+        dayChecks: { ...s.dayChecks, [date]: { ...s.dayChecks[date], [area]: done } },
+      })),
+      moneySteps: [],
+      setMoneySteps: (moneySteps) => set({ moneySteps }),
+
       recentScans: [],
       saveRecentScan: (scan) => set((s) => ({
         recentScans: [scan, ...s.recentScans.filter((r) => r.key !== scan.key)].slice(0, MAX_RECENT_SCANS),
@@ -322,6 +347,7 @@ export const useStore = create<AppState>()(
 
       clearUserData: () => set({
         profile: null, calorieGoal: DEFAULT_CALORIE_GOAL,
+        goals: EMPTY_GOALS, dayChecks: {}, moneySteps: [],
         foodLogs: [], activityLogs: [], weightHistory: [], waterLogs: [],
         customRecipes: [], aiMessages: [], kaloMessages: [], whoopData: null,
         cheatDays: [], beforeAfterPhotos: [], weeklyPlans: [],
@@ -430,6 +456,10 @@ export const useStore = create<AppState>()(
         groupIds: state.groupIds,
         profile: state.profile,
         calorieGoal: state.calorieGoal,
+        goals: state.goals,
+        trainingsPerWeek: state.trainingsPerWeek,
+        dayChecks: state.dayChecks,
+        moneySteps: state.moneySteps,
         apiKeys: state.apiKeys,
         foodLogs: state.foodLogs,
         activityLogs: state.activityLogs,

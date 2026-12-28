@@ -147,6 +147,23 @@ export interface WhoopDayHistory {
   steps?: number | null
 }
 
+// ── Partner ────────────────────────────────────────────────────────────────
+export type Area = 'food' | 'sport' | 'money'
+
+export interface PartnerGoal {
+  title: string
+  due: string            // YYYY-MM-DD oder leer
+}
+
+export interface MoneyStep {
+  id: string
+  text: string
+  createdAt: string      // YYYY-MM-DD
+  doneAt?: string
+}
+
+export type DayChecks = Partial<Record<Area, boolean>>
+
 // ── Zuletzt gescannt ───────────────────────────────────────────────────────
 export interface ScannedMealItem {
   name: string

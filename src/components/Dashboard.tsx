@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
 import DayBalance from './DayBalance'
 import CalorieGoalSettings from './CalorieGoalSettings'
+import TodayCard from './TodayCard'
 import { mealForNow } from '../utils/meals'
 import { formatDate, getMacroTargets, waterGoal, getBMI } from '../utils/calculations'
 import { generateEnergyPlan, getMuscleRecovery } from '../utils/insights'
@@ -12,6 +13,7 @@ import type { WhoopData, ActivityLog } from '../types'
 
 const BodyScanScreen = lazy(() => import('./BodyScanScreen'))
 const WhoopScreen    = lazy(() => import('./WhoopScreen'))
+const PartnerScreen  = lazy(() => import('./PartnerScreen'))
 const AddSheet       = lazy(() => import('./FoodTracker').then((m) => ({ default: m.AddSheet })))
 
 const today = formatDate()
@@ -206,6 +208,7 @@ export default function Dashboard() {
   const setActiveTab   = useStore((s) => s.setActiveTab)
 
   const [adding, setAdding] = useState(false)
+  const [showPartner, setShowPartner] = useState(false)
   const [more, setMore]     = useState(false)
   const [showBodyScan, setShowBodyScan] = useState(false)
   const [showWhoopScreen, setShowWhoopScreen] = useState(false)
@@ -295,6 +298,8 @@ export default function Dashboard() {
           <Plus size={21} strokeWidth={2} /> Essen eintragen
         </button>
 
+        <TodayCard onOpen={() => setShowPartner(true)} />
+
         <section className="glass row-group" style={{ overflow: 'hidden' }}>
           <WhoopRow data={whoopData} syncError={whoopSyncError} onConnect={() => setActiveTab('profile')} onDetails={() => setShowWhoopScreen(true)} />
           <div className="flex items-center gap-4" style={{ padding: '16px 18px', minHeight: 76 }}>
@@ -377,6 +382,11 @@ export default function Dashboard() {
         </>}
       </div>
 
+      {showPartner && (
+        <Suspense fallback={null}>
+          <PartnerScreen onClose={() => setShowPartner(false)} />
+        </Suspense>
+      )}
       {adding && (
         <Suspense fallback={null}>
           <AddSheet mealType={mealForNow()} chooseMeal onClose={() => setAdding(false)} />

@@ -41,11 +41,11 @@ export default function DayBalance({ logs, budget, burned, eaten, macros }: Prop
 
   return (
     <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full block"
-      style={{ background: 'var(--deep)', color: INK.text, borderRadius: 32, padding: '38px 26px 18px', boxShadow: '0 22px 44px -24px rgba(31,58,44,0.6)' }}>
-      <span className="block" style={{ fontSize: 84, fontWeight: 300, lineHeight: 0.95, letterSpacing: '-0.055em' }}>{de(Math.abs(left))}</span>
+      style={{ background: 'var(--deep)', color: INK.text, borderRadius: 32, padding: '28px 26px 12px', boxShadow: '0 22px 44px -24px rgba(31,58,44,0.6)' }}>
+      <span className="block" style={{ fontSize: 76, fontWeight: 300, lineHeight: 0.95, letterSpacing: '-0.055em' }}>{de(Math.abs(left))}</span>
       <span className="block" style={{ color: INK.soft, fontSize: 17, marginTop: 10 }}>{left >= 0 ? 'Kalorien übrig' : 'Kalorien über dem Ziel'}</span>
 
-      <span className="block" style={{ position: 'relative', marginTop: 32, height: 12 }}>
+      <span className="block" style={{ position: 'relative', marginTop: 24, height: 12 }}>
         <span style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct(budget)}%`, borderRadius: 6, background: INK.line }} />
         <span className="flex" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: `${pct(eaten.calories)}%`, gap: 2, borderRadius: 6, overflow: 'hidden', transition: 'width 0.5s ease' }}>
           {meals.map((m) => <span key={m.id} style={{ flex: `${m.kcal} 0 0`, background: m.color }} />)}
@@ -74,7 +74,7 @@ export default function DayBalance({ logs, budget, burned, eaten, macros }: Prop
         </span>
       )}
 
-      <span className="flex justify-center" style={{ marginTop: 14 }}>
+      <span className="flex justify-center" style={{ marginTop: 10 }}>
         <ChevronDown size={20} strokeWidth={1.75} aria-label={open ? 'Weniger anzeigen' : 'Details anzeigen'} style={{ color: INK.soft, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
       </span>
     </button>
