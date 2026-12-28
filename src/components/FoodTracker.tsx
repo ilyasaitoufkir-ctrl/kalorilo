@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { Search, Camera, Trash2, X, ScanLine, PenLine, Plus, ArrowLeft, Mic, Loader, ChevronRight, History, CircleCheck, CircleX } from 'lucide-react'
+import { Search, Camera, Trash2, X, ScanLine, Plus, ArrowLeft, Mic, Loader, BookOpen, CircleCheck, CircleX } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
 import { ALL_FOODS, FOOD_CATEGORIES, BRANDED_PRODUCTS, calculateMacros } from '../data/foodDatabase'
@@ -27,20 +27,12 @@ const MEALS: { id: MealType; emoji: string; label: string }[] = [
 ]
 
 
-type SheetView = 'main'|'search'|'barcode'|'manual'|'photo'|'recent'|'meal'
-
-function mealForNow(): MealType {
-  const h = new Date().getHours()
-  if (h >= 5 && h < 11)  return 'breakfast'
-  if (h >= 11 && h < 15) return 'lunch'
-  if (h >= 17 && h < 22) return 'dinner'
-  return 'snack'
-}
+type SheetView = 'main'|'search'|'barcode'|'manual'|'voice'|'recent'|'meal'
 
 // ── Add Sheet ──────────────────────────────────────────────────────────────
-function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { mealType: MealType; initialView?: SheetView; onClose: () => void }) {
+export function AddSheet({ mealType: initialMeal, chooseMeal = false, onClose }: { mealType: MealType; chooseMeal?: boolean; onClose: () => void }) {
   const [mealType, setMealType] = useState(initialMeal)
-  const [view, setView]         = useState<SheetView>(initialView)
+  const [view, setView]         = useState<SheetView>('main')
   const [pickedMeal, setPickedMeal] = useState<{ name: string; items: ScannedMealItem[] }|null>(null)
   const [portion, setPortion]   = useState(1)
   const [query, setQuery]       = useState('')
@@ -51,6 +43,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
   const [barcodeVal, setBarcodeVal]       = useState('')
   const [barcodeStatus, setBarcodeStatus] = useState<'idle'|'found'|'notfound'>('idle')
   const [productNameSuggestion, setProductNameSuggestion] = useState('')
+  const [showMenu, setShowMenu] = useState(false)
   const [showCameraScanner, setShowCameraScanner] = useState(false)
   const [manualForm, setManualForm] = useState({ name:'', cal:'', protein:'', fat:'', carbs:'' })
   const [activeCategory, setActiveCategory] = useState(BRANDED_PRODUCTS[0].category)
@@ -194,6 +187,8 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
   const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', borderRadius: 16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
   const btnStyle   = { minHeight: 50 } as const
 
+  if (showMenu) return createPortal(<MenuScannerToday onClose={onClose} />, document.body)
+
   // Portal, sonst liegt die Navigation über den Buttons am unteren Rand
   return createPortal(
     <>
@@ -237,7 +232,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
             </button>
           )}
           <h2 className="flex-1 text-lg font-black" style={{ color:'var(--text-1)' }}>
-            {{ main:'Essen hinzufügen', search:'Suchen', barcode:'Barcode', manual:'Manuell', photo:'KI-Analyse', recent:'Zuletzt gescannt', meal:'Portion wählen' }[view]}
+            {{ main:'Essen hinzufügen', search:'Suchen', barcode:'Barcode', manual:'Manuell', voice:'Sprechen', recent:'Zuletzt gescannt', meal:'Portion wählen' }[view]}
           </h2>
           <button onClick={onClose} className="glass-sm glass-press w-10 h-10 flex items-center justify-center flex-shrink-0">
             <X size={17} style={{ color:'var(--text-2)' }} />
@@ -246,8 +241,8 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
         <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-1 space-y-3" style={{ paddingBottom:'calc(max(env(safe-area-inset-bottom),20px) + 48px)' }}>
 
-          {/* Über den Schnellzugriff geöffnet: Mahlzeit ist nur geraten, daher änderbar */}
-          {initialView === 'recent' && (
+          {/* Von der Startseite geöffnet: Mahlzeit ist nur geraten, daher änderbar */}
+          {chooseMeal && (
             <div className="flex gap-1.5">
               {MEALS.map((m) => (
                 <button key={m.id} onClick={() => setMealType(m.id)}
@@ -263,75 +258,40 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
           {/* Main view */}
           {view === 'main' && (
             <>
-              {/* Voice banner */}
-              <button onClick={() => (setView as any)('voice')}
-                className="w-full p-4 rounded-3xl flex items-center gap-3 overflow-hidden relative glass-press"
-                style={{ background:'linear-gradient(135deg,rgba(90,138,106,0.15),rgba(104,134,163,0.15))', border:'1px solid rgba(90,138,106,0.18)' }}>
-                <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-                  style={{ background:'rgba(90,138,106,0.15)' }}>
-                  <Mic size={22} style={{ color:'var(--gold)' }} />
-                </div>
-                <div style={{ minWidth:0 }}>
-                  <p className="font-black text-sm text-left" style={{ color:'var(--text-1)' }}>Spracheingabe</p>
-                  <p className="text-xs text-left" style={{ color:'var(--text-3)' }}>„Ich habe Hähnchen gegessen…"</p>
-                </div>
+              <button onClick={() => setView('search')} className="glass-press w-full flex items-center gap-3 text-left"
+                style={{ height:56, padding:'0 18px', borderRadius:18, background:'var(--bg)', color:'var(--text-2)', fontSize:16 }}>
+                <Search size={20} strokeWidth={1.75} style={{ color:'var(--primary)' }} /> Was hast du gegessen?
               </button>
 
-              {/* Zuletzt gescannt */}
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { icon:ScanLine, label:'Scannen',  action:()=>setShowCameraScanner(true) },
+                  { icon:Camera,   label:'Foto',     action:()=>setShowPhotoScanner(true) },
+                  { icon:Mic,      label:'Sprechen', action:()=>setView('voice') },
+                  { icon:BookOpen, label:'Karte',    action:()=>setShowMenu(true) },
+                ].map(({ icon: Icon, label, action }) => (
+                  <button key={label} onClick={action} className="glass-press flex flex-col items-center justify-center gap-2"
+                    style={{ height:84, borderRadius:18, background:'var(--primary-light)', color:'var(--text-1)', fontSize:13, fontWeight:550 }}>
+                    <Icon size={24} strokeWidth={1.6} style={{ color:'var(--primary)' }} />{label}
+                  </button>
+                ))}
+              </div>
+
               {recentScans.length > 0 && (
-                <div>
+                <div className="pt-2">
                   <div className="flex items-center justify-between mb-2">
                     <p className="label">Zuletzt gescannt</p>
-                    {recentScans.length > 3 && (
-                      <button onClick={() => setView('recent')} className="glass-press text-xs font-bold py-1" style={{ color:'var(--gold)' }}>
-                        Alle {recentScans.length}
-                      </button>
+                    {recentScans.length > 4 && (
+                      <button onClick={() => setView('recent')} className="glass-press text-sm font-semibold py-1" style={{ color:'var(--gold)' }}>Alle</button>
                     )}
                   </div>
-                  <RecentScanList limit={3} onPick={pickRecent} />
+                  <RecentScanList limit={4} onPick={pickRecent} />
                 </div>
               )}
 
-              {/* Options */}
-              {[
-                { icon:Search,   label:'Lebensmittel suchen',  sub:'Millionen Produkte und Marken',            action:()=>setView('search'),             color:'#6886a3' },
-                { icon:ScanLine, label:'Barcode-Kamera',        sub:'Kamera öffnet sich direkt',          action:()=>setShowCameraScanner(true),    color:'#5a8a6a' },
-                { icon:Camera,   label:'KI-Teller-Foto',        sub:'Claude AI analysiert genau',         action:()=>setShowPhotoScanner(true),     color:'#8b7cb0' },
-                { icon:PenLine,  label:'Manuell eintragen',     sub:'Eigene Kalorien & Makros',           action:()=>setView('manual'),             color:'#5a8a6a' },
-              ].map((opt) => (
-                <button key={opt.label} onClick={opt.action} style={btnStyle}
-                  className="w-full glass glass-press p-4 flex items-center gap-4 text-left">
-                  <div className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0"
-                    style={{ background:`${opt.color}18`, border:`1px solid ${opt.color}30` }}>
-                    <opt.icon size={20} style={{ color:opt.color }} />
-                  </div>
-                  <div className="flex-1" style={{ minWidth:0 }}>
-                    <p className="text-sm font-black" style={{ color:'var(--text-1)' }}>{opt.label}</p>
-                    <p className="text-xs" style={{ color:'var(--text-3)' }}>{opt.sub}</p>
-                  </div>
-                  <ChevronRight size={15} style={{ color:'var(--text-3)', flexShrink:0 }} />
-                </button>
-              ))}
-
-              {/* Quick brands */}
-              <div className="glass p-4">
-                <p className="label mb-3">Schnellauswahl</p>
-                <div className="space-y-2">
-                  {BRANDED_PRODUCTS.slice(0,5).map((f) => (
-                    <button key={f.id} onClick={() => { pick(f); setView('search') }}
-                      className="w-full flex items-center justify-between py-2.5 glass-press"
-                      style={{ minWidth:0 }}>
-                      <div style={{ minWidth:0 }}>
-                        <p className="text-sm font-semibold text-left truncate" style={{ color:'var(--text-1)' }}>{f.name}</p>
-                        <p className="text-xs text-left" style={{ color:'var(--text-3)' }}>{f.brand} · {f.serving}g</p>
-                      </div>
-                      <span className="text-sm font-black flex-shrink-0 ml-2" style={{ color:'var(--gold)' }}>
-                        {Math.round(f.macros.calories*(f.serving||100)/100)} kcal
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <button onClick={() => setView('manual')} className="glass-press w-full text-center" style={{ minHeight:44, color:'var(--text-2)', fontSize:15, fontWeight:550 }}>
+                Selbst eintragen
+              </button>
             </>
           )}
 
@@ -370,7 +330,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
           )}
 
           {/* Voice view */}
-          {(view as string) === 'voice' && (
+          {view === 'voice' && (
             <div className="py-8 flex flex-col items-center">
               <VoiceInput defaultMealType={mealType} onDone={onClose} />
             </div>
@@ -610,12 +570,19 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
   )
 }
 
+function MenuScannerToday({ onClose }: { onClose: () => void }) {
+  const foodLogs = useStore((s) => s.foodLogs)
+  const target   = useStore((s) => s.getDailyCalorieTarget())
+  const protein  = useStore((s) => s.getProteinTarget())
+  const logs     = foodLogs.filter((l) => l.date === today)
+  const sum      = (key: 'calories' | 'protein') => logs.reduce((s, l) => s + (l.macros?.[key] ?? 0), 0)
+  return <MenuScanner onClose={onClose} remainingCalories={Math.round(target - sum('calories'))} remainingProtein={Math.round(protein - sum('protein'))} calorieTarget={target} />
+}
+
 // ── Main FoodTracker ───────────────────────────────────────────────────────
 export default function FoodTracker() {
   const [addingMeal, setAddingMeal]       = useState<MealType|null>(null)
-  const [expandedMeal, setExpandedMeal]   = useState<MealType|null>('breakfast')
-  const [showMenuScanner, setShowMenuScanner] = useState(false)
-  const [showRecent, setShowRecent] = useState(false)
+  const [expandedMeal, setExpandedMeal]   = useState<MealType|null>(null)
   const allFoodLogs   = useStore((s) => s.foodLogs)
   const removeFoodLog = useStore((s) => s.removeFoodLog)
   const getDailyCalorieTarget = useStore((s) => s.getDailyCalorieTarget)
@@ -630,42 +597,13 @@ export default function FoodTracker() {
   const proteinTarget   = useStore((s) => s.getProteinTarget())
   const macroT          = getMacroTargets(calorieTarget, proteinTarget)
   const remainingCals   = Math.round(calorieTarget - totalCals)
-  const remainingProt   = Math.round(proteinTarget - totalProt)
 
   return (
     <div className="h-dvh overflow-y-auto overflow-x-hidden pb-nav anim-fade" style={{ background:'var(--bg)' }}>
-      {/* Header */}
-      <div className="pt-safe px-5 pb-5" style={{ background:'var(--bg)', borderBottom:'1px solid #e8f0ea' }}>
-        <h1 className="text-2xl font-black mb-1" style={{ color:'var(--text-1)' }}>Essen</h1>
-        <p className="text-sm mb-4" style={{ color:'var(--text-3)' }}>{Math.round(totalCals).toLocaleString('de')} von {calorieTarget.toLocaleString('de')} kcal</p>
-        <div className="flex gap-2 mb-3">
-          {[{ l:'Protein', v:totalProt, max:macroT.protein },{ l:'Kohlenhydrate', v:totalCarbs, max:macroT.carbs },{ l:'Fett', v:totalFat, max:macroT.fat }].map((m)=>(
-            <div key={m.l} className="flex-1 glass-sm px-3 py-2.5" style={{ minWidth:0 }}>
-              <p className="text-xs truncate" style={{ color:'var(--text-2)' }}>{m.l}</p>
-              <p className="text-base font-semibold" style={{ color:'var(--text-1)' }}>{Math.round(m.v)}<span className="text-xs font-normal" style={{ color:'var(--text-3)' }}> / {m.max} g</span></p>
-              <div style={{ height:3, borderRadius:2, background:'var(--primary-light)', marginTop:6, overflow:'hidden' }}>
-                <div style={{ height:'100%', width:`${Math.min(100, m.max ? m.v/m.max*100 : 0)}%`, background:'var(--primary)' }} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-2">
-          <button
-            onClick={() => setShowMenuScanner(true)}
-            className="flex-1 flex items-center justify-center gap-2 rounded-2xl font-bold text-sm"
-            style={{ height: 48, background: '#fff', border: '1px solid var(--border)', color: 'var(--text-1)', whiteSpace: 'nowrap' }}
-          >
-            <span><Camera size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span> Menü scannen
-          </button>
-          <button
-            onClick={() => setShowRecent(true)}
-            className="flex-1 flex items-center justify-center gap-2 rounded-2xl font-bold text-sm"
-            style={{ height: 48, background: '#fff', border: '1px solid var(--border)', color: 'var(--text-1)', whiteSpace: 'nowrap' }}
-          >
-            <History size={16} /> Zuletzt gescannt
-          </button>
-        </div>
-      </div>
+      <header className="pt-safe px-5 flex items-baseline justify-between">
+        <h1 style={{ color:'var(--text-1)', fontSize:26, letterSpacing:'-0.03em' }}>Essen</h1>
+        <p style={{ color:'var(--text-2)', fontSize:15 }}>{Math.abs(remainingCals).toLocaleString('de')} {remainingCals >= 0 ? 'übrig' : 'drüber'}</p>
+      </header>
 
       <div className="px-4 py-4 space-y-3">
         {MEALS.map((meal) => {
@@ -679,7 +617,7 @@ export default function FoodTracker() {
                 <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background:'var(--primary-light)' }}><Glyph e={meal.emoji} /></span>
                 <div className="flex-1 text-left" style={{ minWidth:0 }}>
                   <p className="text-sm font-black" style={{ color:'var(--text-1)' }}>{meal.label}</p>
-                  <p className="text-xs" style={{ color:'var(--text-3)' }}>{logs.length ? `${logs.length} ${logs.length===1?'Eintrag':'Einträge'}, ${Math.round(cals)} kcal` : 'Noch nichts eingetragen'}</p>
+                  <p className="text-xs" style={{ color:'var(--text-3)' }}>{logs.length ? `${Math.round(cals).toLocaleString('de')} kcal` : 'Noch leer'}</p>
                 </div>
                 <button onClick={(e)=>{ e.stopPropagation(); setAddingMeal(meal.id) }}
                   className="w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0"
@@ -715,19 +653,23 @@ export default function FoodTracker() {
             </div>
           )
         })}
+
+        <div className="glass p-5 space-y-4">
+          {[{ l:'Protein', v:totalProt, max:macroT.protein },{ l:'Kohlenhydrate', v:totalCarbs, max:macroT.carbs },{ l:'Fett', v:totalFat, max:macroT.fat }].map((m)=>(
+            <div key={m.l}>
+              <div className="flex justify-between" style={{ fontSize:15 }}>
+                <span style={{ color:'var(--text-1)' }}>{m.l}</span>
+                <span style={{ color:'var(--text-2)' }}>{Math.round(m.v)} von {m.max} g</span>
+              </div>
+              <div style={{ height:5, borderRadius:3, background:'var(--primary-light)', marginTop:8, overflow:'hidden' }}>
+                <div style={{ height:'100%', width:`${Math.min(100, m.max ? m.v/m.max*100 : 0)}%`, borderRadius:3, background:'var(--primary)' }} />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {addingMeal && <AddSheet mealType={addingMeal} onClose={()=>setAddingMeal(null)} />}
-      {showRecent && <AddSheet mealType={mealForNow()} initialView="recent" onClose={()=>setShowRecent(false)} />}
-      {showMenuScanner && createPortal(
-        <MenuScanner
-          onClose={() => setShowMenuScanner(false)}
-          remainingCalories={remainingCals}
-          remainingProtein={remainingProt}
-          calorieTarget={calorieTarget}
-        />,
-        document.body,
-      )}
     </div>
   )
 }

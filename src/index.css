@@ -376,7 +376,7 @@ input:focus, textarea:focus {
 }
 
 .anim-up    { animation: slideUp  0.30s cubic-bezier(0.16,1,0.3,1) both; }
-.anim-fade  { animation: fadeIn   0.20s ease both; }
+.anim-fade  { animation: fadeIn   0.20s ease backwards; }
 .anim-scale { animation: scaleIn  0.25s cubic-bezier(0.16,1,0.3,1) both; }
 .anim-pulse { animation: pulseSoft 1.4s ease-in-out infinite; }
 .anim-glow  { animation: glowPulse 2s ease-in-out infinite; }

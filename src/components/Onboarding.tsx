@@ -368,9 +368,8 @@ export default function Onboarding() {
                 <button key={a.v} onClick={() => setActLevel(a.v as ActivityLevel)}
                   className="w-full glass glass-press p-3 flex items-center gap-3 text-left"
                   style={{ borderColor: actLevel===a.v ? 'rgba(90,138,106,0.4)' : undefined, background: actLevel===a.v ? 'rgba(90,138,106,0.08)' : undefined }}>
-                  <span className="text-lg flex-shrink-0">{a.l.split(' ')[0]}</span>
                   <div className="flex-1">
-                    <p className="text-sm font-bold" style={{ color: actLevel===a.v ? '#5a8a6a' : 'var(--text-1)' }}>{a.l.split(' ').slice(1).join(' ')}</p>
+                    <p className="text-sm font-bold" style={{ color: actLevel===a.v ? '#5a8a6a' : 'var(--text-1)' }}>{a.l}</p>
                     <p className="text-xs" style={{ color: 'var(--text-3)' }}>{a.d}</p>
                   </div>
                   {actLevel===a.v && <Check size={16} style={{ color:'#5a8a6a', flexShrink:0 }}/>}

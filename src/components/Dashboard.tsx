@@ -1,17 +1,18 @@
 import { useMemo, useState, useRef, useCallback, lazy, Suspense } from 'react'
-import { ChevronDown, ChevronRight, Droplets, Flame, Footprints, Loader, Minus, Pizza, Plus, RefreshCw, ScanLine, Target, User, Users, Utensils, Watch, Zap } from 'lucide-react'
+import { ChevronDown, ChevronRight, Flame, Footprints, Minus, Pizza, Plus, ScanLine, Target, User, Users, Watch, Zap } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
 import DayBalance from './DayBalance'
 import CalorieGoalSettings from './CalorieGoalSettings'
+import { mealForNow } from '../utils/meals'
 import { formatDate, getMacroTargets, waterGoal, getBMI } from '../utils/calculations'
 import { generateEnergyPlan, getMuscleRecovery } from '../utils/insights'
-import { getProteinHelp } from '../utils/api'
 import { syncWhoop } from '../lib/whoopSync'
-import type { WhoopData, WhoopDayHistory, ActivityLog } from '../types'
+import type { WhoopData, ActivityLog } from '../types'
 
 const BodyScanScreen = lazy(() => import('./BodyScanScreen'))
 const WhoopScreen    = lazy(() => import('./WhoopScreen'))
+const AddSheet       = lazy(() => import('./FoodTracker').then((m) => ({ default: m.AddSheet })))
 
 const today = formatDate()
 
@@ -44,15 +45,14 @@ function recoveryColor(r: number) {
 }
 
 function recoveryLabel(r: number) {
-  if (r >= 67) return 'Hohe Recovery'
-  if (r >= 34) return 'Moderate Recovery'
-  return 'Niedrige Recovery'
+  if (r >= 67) return 'Gut erholt'
+  if (r >= 34) return 'Halbwegs erholt'
+  return 'Wenig erholt'
 }
-function recoveryAdvice(d: WhoopData): string {
-  const r = d.recovery
-  if (r >= 67) return 'Guter Tag für intensives Training'
-  if (r >= 34) return 'Leichtes Training oder Spaziergang empfohlen'
-  return 'Ruhetag empfohlen – viel Protein und Schlaf'
+function recoveryAdvice(r: number) {
+  if (r >= 67) return 'Heute kannst du Gas geben'
+  if (r >= 34) return 'Lieber locker trainieren'
+  return 'Gönn dir heute Ruhe'
 }
 
 // ── Aufklappbare Zeile, hält Seltenes griffbereit ohne Platz zu nehmen ─────
@@ -76,123 +76,46 @@ function Row({ icon, title, detail, children }: { icon: React.ReactNode; title: 
 const rowIcon = { color: C.primary, flexShrink: 0 } as const
 
 // ── Whoop ──────────────────────────────────────────────────────────────────
-function WhoopCard({ data, history, lastSyncAt, syncError, onConnect, onDetails }: {
+function WhoopRow({ data, syncError, onConnect, onDetails }: {
   data: WhoopData | null
-  history: WhoopDayHistory[]
-  lastSyncAt: number
   syncError: string
   onConnect: () => void
   onDetails: () => void
 }) {
-  if (!data) {
-    return (
-      <button onClick={onConnect} className="glass glass-press w-full flex items-center gap-3 text-left" style={{ padding: '16px 18px' }}>
-        <Watch size={20} strokeWidth={1.6} style={rowIcon} />
-        <span className="flex-1 block" style={{ minWidth: 0 }}>
-          <span className="block" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>Whoop verbinden</span>
-          <span className="block" style={{ color: syncError ? C.warm : C.secondary, fontSize: 13 }}>{syncError || 'Verbrauch, Schritte und Belastung live'}</span>
-        </span>
-        <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
-      </button>
-    )
-  }
-
-  const minAgo = lastSyncAt > 0 ? Math.round((Date.now() - lastSyncAt) / 60000) : null
-  const rc     = recoveryColor(data.recovery)
-  const size = 76, stroke = 6, r = (size - stroke) / 2, circ = 2 * Math.PI * r
-  const metrics = [
-    { label: 'Verbrauch', value: data.dailyBurn ? de(data.dailyBurn) : '–', unit: 'kcal' },
-    { label: 'Schritte',  value: data.steps != null ? de(data.steps) : '–', unit: '' },
-    { label: 'Belastung', value: data.strain > 0 ? de(data.strain, 1) : '–', unit: 'von 21' },
-    { label: 'Schlaf',    value: data.sleepDuration ? de(data.sleepDuration, 1) : '–', unit: 'h' },
-  ]
-
+  const ok = data && !syncError
+  const size = 44, stroke = 4, r = (size - stroke) / 2, circ = 2 * Math.PI * r
   return (
-    <div className="glass" style={{ padding: 18 }}>
-      {syncError && (
-        <button onClick={onConnect} className="w-full text-left" style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 12, background: C.warmLight, color: '#6b5c92', fontSize: 13, fontWeight: 500 }}>
-          {syncError}
-        </button>
+    <button onClick={ok ? onDetails : onConnect} className="glass-press w-full flex items-center gap-4 text-left" style={{ padding: '16px 18px', minHeight: 76 }}>
+      {ok ? (
+        <svg width={size} height={size} style={{ flexShrink: 0 }} role="img" aria-label={`Recovery ${data.recovery} Prozent`}>
+          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.light} strokeWidth={stroke} />
+          <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={recoveryColor(data.recovery)} strokeWidth={stroke}
+            strokeDasharray={`${circ * Math.min(1, data.recovery / 100)} ${circ}`} strokeLinecap="round" transform={`rotate(-90 ${size/2} ${size/2})`} />
+          <text x="50%" y="50%" dy="0.36em" textAnchor="middle" fontSize="14" fontWeight="600" fill={C.text}>{data.recovery}</text>
+        </svg>
+      ) : (
+        <span className="flex items-center justify-center flex-shrink-0" style={{ width: size, height: size, borderRadius: '50%', background: C.light }}>
+          <Watch size={20} strokeWidth={1.6} style={{ color: C.primary }} />
+        </span>
       )}
-
-      <button onClick={onDetails} className="glass-press w-full text-left block">
-        <span className="flex items-center gap-4">
-          <span className="block" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-            <svg width={size} height={size} aria-hidden="true">
-              <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.light} strokeWidth={stroke} />
-              <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={rc} strokeWidth={stroke}
-                strokeDasharray={`${circ * Math.min(1, data.recovery / 100)} ${circ}`} strokeLinecap="round"
-                transform={`rotate(-90 ${size/2} ${size/2})`} />
-            </svg>
-            <span className="flex items-center justify-center" style={{ position: 'absolute', inset: 0, color: C.text, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em' }}>
-              {data.recovery}<span style={{ fontSize: 12, fontWeight: 500 }}>%</span>
-            </span>
-          </span>
-          <span className="flex-1 block" style={{ minWidth: 0 }}>
-            <span className="block" style={{ color: C.text, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>{recoveryLabel(data.recovery)}</span>
-            <span className="block" style={{ color: C.secondary, fontSize: 13, marginTop: 2 }}>{recoveryAdvice(data)}</span>
-            {minAgo !== null && (
-              <span className="flex items-center gap-1" style={{ color: C.tertiary, fontSize: 12, marginTop: 4 }}>
-                <RefreshCw size={11} /> Whoop, {minAgo < 1 ? 'gerade aktualisiert' : minAgo < 60 ? `vor ${minAgo} Min.` : `vor ${Math.round(minAgo / 60)} Std.`}
-              </span>
-            )}
-          </span>
-          <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
-        </span>
-
-        <span className="grid" style={{ gridTemplateColumns: 'repeat(4, auto)', justifyContent: 'space-between', gap: 8, marginTop: 18, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
-          {metrics.map((m) => (
-            <span key={m.label} className="block">
-              <span className="block" style={{ color: C.secondary, fontSize: 12 }}>{m.label}</span>
-              <span className="block" style={{ color: C.text, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
-                {m.value}{m.unit && <span style={{ color: C.tertiary, fontSize: 11, fontWeight: 400, letterSpacing: 0 }}> {m.unit}</span>}
-              </span>
-            </span>
-          ))}
-        </span>
-
-        {history.length > 1 && (
-          <>
-          <span className="block" style={{ color: C.secondary, fontSize: 12, marginTop: 16 }}>Recovery der letzten Tage</span>
-          <span className="flex items-end" style={{ gap: 5, height: 34, marginTop: 6 }} aria-hidden="true">
-            {history.slice(-7).map((d) => (
-              <span key={d.date} className="flex-1 block" style={{ height: `${Math.max(12, d.recovery)}%`, borderRadius: 4, background: recoveryColor(d.recovery), opacity: d.date === data.date ? 1 : 0.35 }} />
-            ))}
-          </span>
-          </>
-        )}
-      </button>
-    </div>
+      <span className="flex-1 block" style={{ minWidth: 0 }}>
+        <span className="block" style={{ color: C.text, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em' }}>{ok ? recoveryLabel(data.recovery) : 'Whoop verbinden'}</span>
+        <span className="block" style={{ color: C.secondary, fontSize: 14 }}>{ok ? recoveryAdvice(data.recovery) : syncError || 'Dann passt sich dein Ziel an dich an'}</span>
+      </span>
+      <ChevronRight size={18} style={{ color: C.tertiary, flexShrink: 0 }} />
+    </button>
   )
 }
 
-// ── Was soll ich jetzt essen? ──────────────────────────────────────────────
-function ProteinHelpButton({ protein, goal }: { protein: number; goal: number }) {
-  const profile     = useStore((s) => s.profile)
-  const apiKeys     = useStore((s) => s.apiKeys)
-  const personality = useStore((s) => s.userPersonality)
-  const apiKey      = apiKeys.anthropic || apiKeys.openai
-  const [text, setText]       = useState('')
-  const [loading, setLoading] = useState(false)
-
-  if (!apiKey || protein >= goal) return null
-
-  const ask = async () => {
-    setLoading(true)
-    const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
-    try { setText(await getProteinHelp(protein, goal, time, profile?.name?.split(' ')[0] ?? 'Du', personality.favoriteFoods, apiKey)) }
-    catch (e) { setText(e instanceof Error ? e.message : 'Gerade keine Empfehlung möglich.') }
-    setLoading(false)
-  }
-
+// ── Glas, das sich mit dem Tag füllt ───────────────────────────────────────
+function WaterGlass({ level }: { level: number }) {
+  const h = 26 * Math.min(1, level)
   return (
-    <div style={{ borderTop: `1px solid ${C.border}`, padding: '14px 18px' }}>
-      <button onClick={ask} disabled={loading} className="glass-press flex items-center gap-2" style={{ color: C.primary, fontSize: 14, fontWeight: 550, minHeight: 32 }}>
-        {loading ? <Loader size={16} className="animate-spin" /> : <Utensils size={16} strokeWidth={1.75} />}
-        {loading ? 'Kalo überlegt' : `Noch ${goal - protein} g Protein: Was soll ich essen?`}
-      </button>
-      {text && <p style={{ color: C.text, fontSize: 14, lineHeight: 1.55, marginTop: 8, whiteSpace: 'pre-wrap' }}>{text}</p>}
-    </div>
+    <svg width={44} height={44} viewBox="0 0 44 44" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <clipPath id="glass"><path d="M11 9h22l-2.6 26a2 2 0 0 1-2 1.8H15.6a2 2 0 0 1-2-1.8z" /></clipPath>
+      <rect x="8" y={36.8 - h} width="28" height={h} fill="#9fbfd6" clipPath="url(#glass)" style={{ transition: 'y 0.4s ease, height 0.4s ease' }} />
+      <path d="M11 9h22l-2.6 26a2 2 0 0 1-2 1.8H15.6a2 2 0 0 1-2-1.8z" fill="none" stroke="#6886a3" strokeWidth="1.8" strokeLinejoin="round" />
+    </svg>
   )
 }
 
@@ -273,8 +196,6 @@ export default function Dashboard() {
   const activityLogs   = useStore((s) => s.activityLogs)
   const waterLogs      = useStore((s) => s.waterLogs)
   const whoopData      = useStore((s) => s.whoopData)
-  const whoopHistory   = useStore((s) => s.whoopHistory)
-  const whoopLastSync  = useStore((s) => s.whoopLastSyncAt)
   const whoopSyncError = useStore((s) => s.whoopSyncError)
   const cheatDays      = useStore((s) => s.cheatDays)
   const stepsToday     = useStore((s) => s.stepsToday)
@@ -284,6 +205,8 @@ export default function Dashboard() {
   const removeCheatDay = useStore((s) => s.removeCheatDay)
   const setActiveTab   = useStore((s) => s.setActiveTab)
 
+  const [adding, setAdding] = useState(false)
+  const [more, setMore]     = useState(false)
   const [showBodyScan, setShowBodyScan] = useState(false)
   const [showWhoopScreen, setShowWhoopScreen] = useState(false)
   const [pullY, setPullY]        = useState(0)
@@ -340,7 +263,6 @@ export default function Dashboard() {
 
   const isCheatDay = cheatDays.some((c) => c.date === today)
   const bmi        = profile ? getBMI(Number(profile.weight)||0, Number(profile.height)||1) : null
-  const dateStr    = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
   const energy     = whoopData?.recovery ?? 50
   const goalText   = profile?.goal === 'lose' ? 'Abnehmen' : profile?.goal === 'gain' ? 'Zunehmen' : 'Gewicht halten'
 
@@ -355,97 +277,65 @@ export default function Dashboard() {
         </div>
       )}
 
-      <header className="pt-safe px-5 flex items-end justify-between" style={{ paddingBottom: 16 }}>
-        <div>
-          <p style={{ color: C.secondary, fontSize: 13 }}>{dateStr}</p>
-          <h1 style={{ color: C.text, fontSize: 25, letterSpacing: '-0.025em' }}>
-            {greeting()}{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''}
-          </h1>
-        </div>
+      <header className="pt-safe px-5 flex items-center justify-between" style={{ paddingBottom: 18 }}>
+        <h1 style={{ color: C.text, fontSize: 26, letterSpacing: '-0.03em' }}>
+          {greeting()}{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''}
+        </h1>
         <button onClick={() => setActiveTab('profile')} aria-label="Profil öffnen" className="glass-press flex items-center justify-center flex-shrink-0"
-          style={{ width: 44, height: 44, borderRadius: '50%', background: '#fff', border: `1px solid ${C.border}` }}>
+          style={{ width: 44, height: 44, borderRadius: '50%', background: '#fff' }}>
           <User size={19} style={{ color: C.primary }} strokeWidth={1.6} />
         </button>
       </header>
 
       <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
 
-        <DayBalance logs={todayFoods} budget={budget} burned={whoopToday?.dailyBurn ?? 0} eaten={eaten} macros={macros} onAdd={() => setActiveTab('food')} />
+        <DayBalance logs={todayFoods} budget={budget} burned={whoopToday?.dailyBurn ?? 0} eaten={eaten} macros={macros} />
 
-        <WhoopCard data={whoopData} history={whoopHistory} lastSyncAt={whoopLastSync} syncError={whoopSyncError}
-          onConnect={() => setActiveTab('profile')} onDetails={() => setShowWhoopScreen(true)} />
+        <button onClick={() => setAdding(true)} className="btn-gold flex items-center justify-center gap-2" style={{ minHeight: 58, borderRadius: 20, fontSize: 17, fontWeight: 600 }}>
+          <Plus size={21} strokeWidth={2} /> Essen eintragen
+        </button>
 
-        {/* ── Heute gegessen ── */}
-        <section className="glass" style={{ overflow: 'hidden' }}>
-          <div className="flex items-center justify-between" style={{ padding: '14px 18px 6px' }}>
-            <h2 style={{ color: C.text, fontSize: 16 }}>Heute gegessen</h2>
-            <button onClick={() => setActiveTab('food')} className="glass-press" style={{ color: C.primary, fontSize: 14, fontWeight: 550, padding: '6px 0' }}>
-              {todayFoods.length > 3 ? `Alle ${todayFoods.length}` : 'Öffnen'}
+        <section className="glass row-group" style={{ overflow: 'hidden' }}>
+          <WhoopRow data={whoopData} syncError={whoopSyncError} onConnect={() => setActiveTab('profile')} onDetails={() => setShowWhoopScreen(true)} />
+          <div className="flex items-center gap-4" style={{ padding: '16px 18px', minHeight: 76 }}>
+            <WaterGlass level={water / waterGoal()} />
+            <span className="flex-1 block" style={{ minWidth: 0 }}>
+              <span className="block" style={{ color: C.text, fontSize: 16, fontWeight: 600, letterSpacing: '-0.01em' }}>Wasser</span>
+              <span className="block" style={{ color: C.secondary, fontSize: 14 }}>
+                {water === 0 ? 'Zeit für ein Glas' : water >= waterGoal() ? 'Geschafft für heute' : `${de(water / 1000, 2)} von ${de(waterGoal() / 1000, 1)} l`}
+              </span>
+            </span>
+            <button onClick={() => addWater(today, 250)} aria-label="Ein Glas Wasser, 250 ml, eintragen" className="glass-press flex items-center justify-center flex-shrink-0"
+              style={{ width: 44, height: 44, borderRadius: '50%', background: C.light, color: C.primary }}>
+              <Plus size={20} strokeWidth={2} />
             </button>
           </div>
-          <div style={{ padding: '0 18px 14px' }}>
-            {todayFoods.length === 0 && <p style={{ color: C.secondary, fontSize: 14 }}>Trag deine erste Mahlzeit ein oder scanne sie.</p>}
-            {todayFoods.slice(-3).reverse().map((log) => (
-              <div key={log.id} className="flex items-baseline justify-between gap-3" style={{ padding: '7px 0' }}>
-                <span className="truncate" style={{ color: C.text, fontSize: 15 }}>{log.foodItem.name}</span>
-                <span className="flex-shrink-0" style={{ color: C.secondary, fontSize: 14 }}>
-                  {Math.round(log.macros?.protein ?? 0)} g P<span style={{ display: 'inline-block', minWidth: 86, textAlign: 'right', color: C.text, fontWeight: 550 }}>{de(Math.round(log.macros?.calories ?? 0))} kcal</span>
-                </span>
-              </div>
-            ))}
-          </div>
-          <ProteinHelpButton protein={Math.round(eaten.protein)} goal={proteinGoal} />
         </section>
 
-        {/* ── Wasser ── */}
-        <section className="glass" style={{ padding: 18 }}>
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2" style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>
-              <Droplets size={18} style={{ color: C.primary }} strokeWidth={1.6} /> Wasser
-            </span>
-            <span style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>
-              {de(water / 1000, 2)}<span style={{ color: C.tertiary, fontSize: 13, fontWeight: 400 }}> von {de(waterGoal() / 1000, 1)} l</span>
-            </span>
-          </div>
-          <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden', margin: '14px 0' }}>
-            <div style={{ height: '100%', width: `${Math.min(100, water / waterGoal() * 100)}%`, background: C.primary, borderRadius: 3, transition: 'width 0.5s ease' }} />
-          </div>
-          <div className="flex gap-2">
-            {[150, 250, 500].map((ml) => (
-              <button key={ml} onClick={() => addWater(today, ml)} className="glass-press flex-1"
-                style={{ minHeight: 44, borderRadius: 12, background: C.bg, color: C.text, fontSize: 14, fontWeight: 550 }}>
-                +{ml} ml
-              </button>
-            ))}
-          </div>
-        </section>
+        <button onClick={() => setMore((v) => !v)} aria-expanded={more} className="glass-press flex items-center justify-center gap-1.5" style={{ color: C.secondary, fontSize: 15, fontWeight: 550, minHeight: 44 }}>
+          {more ? 'Weniger' : 'Mehr'}
+          <ChevronDown size={17} style={{ transform: more ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+        </button>
 
-        {/* ── Schritte, nur ohne Whoop ── */}
-        {whoopSteps === null && (
-          <section className="glass" style={{ padding: 18 }}>
-            <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-              <span className="flex items-center gap-2" style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>
-                <Footprints size={18} style={{ color: C.primary }} strokeWidth={1.6} /> Schritte
-              </span>
-              <span style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>{de(stepsToday)}<span style={{ color: C.tertiary, fontSize: 13, fontWeight: 400 }}> von 10.000</span></span>
-            </div>
-            <div className="flex gap-2">
-              {[1000, 2000, 5000].map((s) => (
-                <button key={s} onClick={() => setStepsToday(Math.min(50000, stepsToday + s))} className="glass-press flex-1"
-                  style={{ minHeight: 44, borderRadius: 12, background: C.bg, color: C.text, fontSize: 14, fontWeight: 550 }}>
-                  +{de(s)}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
-
+        {more && <>
         {/* ── Ziele und Seltenes ── */}
         <section className="glass row-group" style={{ overflow: 'hidden' }}>
           <Row icon={<Target size={20} strokeWidth={1.6} style={rowIcon} />} title="Meine Ziele"
             detail={`${goalText}, ${de(adjustedTarget)} kcal und ${proteinGoal} g Protein`}>
             <CalorieGoalSettings />
           </Row>
+          {whoopSteps === null && (
+            <Row icon={<Footprints size={20} strokeWidth={1.6} style={rowIcon} />} title="Schritte" detail={`${de(stepsToday)} von 10.000`}>
+              <div className="flex gap-2">
+                {[1000, 2000, 5000].map((n) => (
+                  <button key={n} onClick={() => setStepsToday(Math.min(50000, stepsToday + n))} className="glass-press flex-1"
+                    style={{ minHeight: 44, borderRadius: 12, background: C.bg, color: C.text, fontSize: 14, fontWeight: 550 }}>
+                    +{de(n)}
+                  </button>
+                ))}
+              </div>
+            </Row>
+          )}
           <Row icon={<Zap size={20} strokeWidth={1.6} style={rowIcon} />} title="Energieplan"
             detail={energy >= 67 ? 'Hochleistungstag' : energy < 34 ? 'Erholungstag' : 'Normaler Tag'}>
             <EnergyPlan whoopData={whoopData} />
@@ -484,8 +374,14 @@ export default function Dashboard() {
             </button>
           </div>
         </section>
+        </>}
       </div>
 
+      {adding && (
+        <Suspense fallback={null}>
+          <AddSheet mealType={mealForNow()} chooseMeal onClose={() => setAdding(false)} />
+        </Suspense>
+      )}
       {showBodyScan && (
         <Suspense fallback={null}>
           <BodyScanScreen onClose={() => setShowBodyScan(false)} />
