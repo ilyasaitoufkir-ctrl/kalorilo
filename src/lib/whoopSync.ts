@@ -6,13 +6,18 @@ const MIN_GAP_MS = 60_000
 let running: Promise<void> | null = null
 let lastAttempt = 0
 
-async function freshAccessToken(force = false): Promise<string> {
+let refreshing: Promise<string> | null = null
+
+/** Gemeinsam für Sync und Archiv. Läuft schon ein Refresh, wartet jeder auf denselben. */
+export function freshAccessToken(force = false): Promise<string> {
   const { whoopTokens, apiKeys, setWhoopTokens } = useStore.getState()
-  if (!whoopTokens) throw new WhoopError(401, 'Nicht verbunden')
-  if (!force && whoopTokens.expiresAt - Date.now() > 5 * 60_000) return whoopTokens.accessToken
-  const tokens = await refreshAccessToken(whoopTokens, apiKeys.whoopClientId, apiKeys.whoopClientSecret)
-  setWhoopTokens(tokens)
-  return tokens.accessToken
+  if (!whoopTokens) return Promise.reject(new WhoopError(401, 'Nicht verbunden'))
+  if (refreshing) return refreshing
+  if (!force && whoopTokens.expiresAt - Date.now() > 5 * 60_000) return Promise.resolve(whoopTokens.accessToken)
+  refreshing = refreshAccessToken(whoopTokens, apiKeys.whoopClientId, apiKeys.whoopClientSecret)
+    .then((tokens) => { setWhoopTokens(tokens); return tokens.accessToken })
+    .finally(() => { refreshing = null })
+  return refreshing
 }
 
 async function sync(): Promise<void> {
@@ -44,7 +49,7 @@ async function sync(): Promise<void> {
   }
 }
 
-function errorText(e: unknown): string {
+export function errorText(e: unknown): string {
   if (e instanceof WhoopError) {
     if (e.status === 400 || e.status === 401) return 'Verbindung abgelaufen. Bitte im Profil neu mit Whoop verbinden.'
     if (e.status === 403) return 'Whoop verweigert den Zugriff. Bitte im Profil neu verbinden und alle Rechte erlauben.'

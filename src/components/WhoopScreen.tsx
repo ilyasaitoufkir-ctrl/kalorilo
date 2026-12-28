@@ -2,6 +2,7 @@ import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
 import { ChevronLeft, RefreshCw, Watch } from 'lucide-react'
 import { useState } from 'react'
+import WhoopArchive from './WhoopArchive'
 import { syncWhoop } from '../lib/whoopSync'
 
 const C = {
@@ -201,7 +202,9 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
           </>
         )}
 
-        <div style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 32px)' }} />
+        <WhoopArchive />
+
+        <div style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 110px)' }} />
       </div>
     </div>
   )
