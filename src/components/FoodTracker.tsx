@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Search, Camera, Trash2, X, ScanLine, PenLine, Plus, ArrowLeft, Mic, Loader, ChevronRight, History, CircleCheck, CircleX } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
-import { ALL_FOODS, FOOD_CATEGORIES, BRANDED_PRODUCTS, searchFoods, calculateMacros } from '../data/foodDatabase'
+import { ALL_FOODS, FOOD_CATEGORIES, BRANDED_PRODUCTS, calculateMacros } from '../data/foodDatabase'
 import { formatDate, getMacroTargets, uid } from '../utils/calculations'
 import { fetchByBarcode, searchUSDA, getAINutrients } from '../utils/api'
 
@@ -11,6 +11,7 @@ import VoiceInput from './VoiceInput'
 import { lazy, Suspense } from 'react'
 const BarcodeScanner = lazy(() => import('./BarcodeScanner'))
 import PhotoFoodScanner from './PhotoFoodScanner'
+import { useProductSearch } from '../hooks/useProductSearch'
 import RecentScanList from './RecentScanList'
 import type { FoodItem, MealType, RecentScan, ScannedMealItem } from '../types'
 import toast from 'react-hot-toast'
@@ -43,7 +44,6 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
   const [pickedMeal, setPickedMeal] = useState<{ name: string; items: ScannedMealItem[] }|null>(null)
   const [portion, setPortion]   = useState(1)
   const [query, setQuery]       = useState('')
-  const [results, setResults]   = useState<FoodItem[]>([])
   const [selected, setSelected] = useState<FoodItem|null>(null)
   const [amount, setAmount]     = useState('100')
   const [loading, setLoading]   = useState(false)
@@ -53,14 +53,14 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
   const [productNameSuggestion, setProductNameSuggestion] = useState('')
   const [showCameraScanner, setShowCameraScanner] = useState(false)
   const [manualForm, setManualForm] = useState({ name:'', cal:'', protein:'', fat:'', carbs:'' })
-  const [activeCategory, setActiveCategory] = useState('⭐ Markenartikel')
+  const [activeCategory, setActiveCategory] = useState(BRANDED_PRODUCTS[0].category)
   const addFoodLog = useStore((s) => s.addFoodLog)
   const recentScans    = useStore((s) => s.recentScans)
   const saveRecentScan = useStore((s) => s.saveRecentScan)
   const apiKeys    = useStore((s) => s.apiKeys)
 
 
-  const handleSearch = (q: string) => { setQuery(q); setResults(q.length>=2 ? searchFoods(q) : []) }
+  const search = useProductSearch(query)
   const pick = (f: FoodItem) => { setSelected(f); setAmount(String(f.serving??100)) }
 
   const saveProduct = (food: FoodItem, barcode?: string) => {
@@ -154,20 +154,20 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
     }
   }
 
-  const handleAISuggestNutrients = async () => {
-    if (!productNameSuggestion.trim() || !apiKeys.anthropic) return
+  const estimateWithAI = async (name: string) => {
+    if (!name || !apiKeys.anthropic) return
     setLoading(true)
     try {
-      const nutrients = await getAINutrients(productNameSuggestion, apiKeys.anthropic)
-      if (nutrients) {
+      const nutrients = await getAINutrients(name, apiKeys.anthropic)
+      if (nutrients?.calories !== undefined) {
         const food: FoodItem = {
-          id: uid(), name: productNameSuggestion, category: 'KI-Schätzung',
+          id: uid(), name, category: 'KI-Schätzung',
           macros: nutrients, serving: 100,
         }
         pick(food)
         saveProduct(food, barcodeVal || undefined)
         setBarcodeStatus('found')
-        toast.success(`KI-Schätzung für „${productNameSuggestion}" geladen`)
+        toast.success(`KI-Schätzung für „${name}“ geladen`)
       } else {
         toast.error('KI konnte keine Nährwerte finden')
       }
@@ -219,13 +219,19 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
     <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0" />
       <div className="sheet-bg relative w-full max-w-[480px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
+        // Suche in fester Höhe: das Feld bleibt oben, über der Tastatur
+        style={view === 'search' && !selected ? { height:'93dvh' } : undefined}
         onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-center pt-3 pb-1 flex-shrink-0"><div className="sheet-handle"/></div>
 
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pb-4 pt-1 flex-shrink-0">
           {view !== 'main' && (
-            <button onClick={() => { setView('main'); setSelected(null); setPickedMeal(null) }}
+            <button onClick={() => {
+              // Von der Menge zurück zur Trefferliste, sonst zum Anfang
+              if (!(view === 'search' && selected && query)) setView('main')
+              setSelected(null); setPickedMeal(null)
+            }}
               className="glass-sm glass-press w-10 h-10 flex items-center justify-center flex-shrink-0">
               <ArrowLeft size={17} style={{ color:'var(--text-2)' }} />
             </button>
@@ -238,7 +244,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 space-y-3" style={{ paddingBottom:'calc(max(env(safe-area-inset-bottom),20px) + 48px)' }}>
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-5 pt-1 space-y-3" style={{ paddingBottom:'calc(max(env(safe-area-inset-bottom),20px) + 48px)' }}>
 
           {/* Über den Schnellzugriff geöffnet: Mahlzeit ist nur geraten, daher änderbar */}
           {initialView === 'recent' && (
@@ -288,7 +294,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
               {/* Options */}
               {[
-                { icon:Search,   label:'Lebensmittel suchen',  sub:'100+ Einträge + Marken',            action:()=>setView('search'),             color:'#6886a3' },
+                { icon:Search,   label:'Lebensmittel suchen',  sub:'Millionen Produkte und Marken',            action:()=>setView('search'),             color:'#6886a3' },
                 { icon:ScanLine, label:'Barcode-Kamera',        sub:'Kamera öffnet sich direkt',          action:()=>setShowCameraScanner(true),    color:'#5a8a6a' },
                 { icon:Camera,   label:'KI-Teller-Foto',        sub:'Claude AI analysiert genau',         action:()=>setShowPhotoScanner(true),     color:'#8b7cb0' },
                 { icon:PenLine,  label:'Manuell eintragen',     sub:'Eigene Kalorien & Makros',           action:()=>setView('manual'),             color:'#5a8a6a' },
@@ -373,7 +379,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
           {/* Search */}
           {view === 'search' && !selected && (
             <>
-              <input autoFocus value={query} onChange={(e)=>handleSearch(e.target.value)}
+              <input autoFocus value={query} onChange={(e)=>setQuery(e.target.value)}
                 style={inputStyle} placeholder="Lebensmittel oder Marke…" />
               {!query && (
                 <>
@@ -404,18 +410,51 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
               )}
               {query && (
                 <div className="space-y-1.5">
-                  {results.map((f) => (
+                  {search.results.map((f) => (
                     <button key={f.id} onClick={()=>pick(f)}
                       className="w-full flex items-center justify-between glass glass-press p-3.5"
                       style={{ minWidth:0 }}>
                       <div style={{ minWidth:0 }}>
                         <p className="text-sm font-semibold text-left truncate" style={{ color:'var(--text-1)' }}>{f.name}</p>
-                        <p className="text-xs text-left" style={{ color:'var(--text-3)' }}>{f.brand?`${f.brand} · `:''}pro 100g</p>
+                        <p className="text-xs text-left truncate" style={{ color:'var(--text-3)' }}>{f.brand ?? 'Allgemein'}</p>
                       </div>
-                      <span className="text-sm font-black flex-shrink-0 ml-2" style={{ color:'var(--gold)' }}>{f.macros.calories} kcal</span>
+                      <div className="flex-shrink-0 ml-3 text-right">
+                        <p className="text-sm font-black" style={{ color:'var(--gold)' }}>{f.macros.calories} kcal</p>
+                        <p className="text-xs" style={{ color:'var(--text-3)' }}>{Math.round(f.macros.protein)} g P pro 100 g</p>
+                      </div>
                     </button>
                   ))}
-                  {results.length===0 && <p className="text-center py-8 text-sm" style={{ color:'var(--text-3)' }}>Keine Ergebnisse</p>}
+
+                  {search.loading && (
+                    <p className="flex items-center justify-center gap-2 py-4 text-sm" style={{ color:'var(--text-2)' }}>
+                      <Loader size={15} className="animate-spin" /> Suche in der Produktdatenbank
+                    </p>
+                  )}
+                  {search.error && (
+                    <p className="text-center py-4 text-sm" style={{ color:'var(--text-2)' }}>
+                      Die Produktdatenbank antwortet gerade nicht. Versuch es gleich nochmal oder scanne den Barcode.
+                    </p>
+                  )}
+                  {search.active && !search.loading && (
+                    <div className="pt-3 space-y-2">
+                      <p className="text-center text-sm" style={{ color:'var(--text-2)' }}>
+                        {search.results.length ? 'Nicht dabei?' : `Kein Produkt zu „${query.trim()}“ gefunden.`}
+                      </p>
+                      <div className="flex gap-2">
+                        {apiKeys.anthropic && (
+                          <button onClick={() => estimateWithAI(query.trim())} disabled={loading} className="btn-ghost flex-1 flex items-center justify-center gap-2" style={{ padding:'12px 8px', fontSize:14 }}>
+                            {loading && <Loader size={15} className="animate-spin" />}Von KI schätzen
+                          </button>
+                        )}
+                        <button onClick={() => { setManualForm({ ...manualForm, name:query.trim() }); setView('manual') }} className="btn-ghost flex-1" style={{ padding:'12px 8px', fontSize:14 }}>
+                          Selbst eintragen
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {search.results.length > 0 && (
+                    <p className="text-center text-xs pt-2" style={{ color:'var(--text-3)' }}>Produktdaten: Open Food Facts</p>
+                  )}
                 </div>
               )}
             </>
@@ -524,9 +563,9 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
                   <div className="flex gap-2">
                     <input value={productNameSuggestion}
                       onChange={(e)=>setProductNameSuggestion(e.target.value)}
-                      onKeyDown={(e)=>e.key==='Enter'&&handleAISuggestNutrients()}
+                      onKeyDown={(e)=>e.key==='Enter'&&estimateWithAI(productNameSuggestion.trim())}
                       style={{ ...inputStyle, flex:1 }} placeholder="z.B. Haribo Goldbären 200g" />
-                    <button onClick={handleAISuggestNutrients}
+                    <button onClick={() => estimateWithAI(productNameSuggestion.trim())}
                       disabled={loading||!productNameSuggestion.trim()||!apiKeys.anthropic}
                       className="btn-gold px-4 text-xs disabled:opacity-40" style={btnStyle}>
                       {loading ? <Loader size={14} className="animate-spin"/> : 'KI'}
