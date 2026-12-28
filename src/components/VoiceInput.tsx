@@ -55,12 +55,12 @@ export default function VoiceInput({ defaultMealType = 'snack', onDone }: Props)
           addFoodLog({ id: uid(), date: today, mealType: result.mealType ?? defaultMealType, foodItem, amount: item.amount, macros, timestamp: Date.now() })
         }
         const total = result.items.reduce((s, i) => s + i.calories, 0)
-        toast.success(`🎙️ ${result.items.map((i) => i.name).join(', ')} eingetragen! (${Math.round(total)} kcal)`)
+        toast.success(`${result.items.map((i) => i.name).join(', ')} eingetragen! (${Math.round(total)} kcal)`)
         onDone?.()
 
       } else if (result.type === 'water' && result.amount) {
         addWater(today, result.amount)
-        toast.success(`💧 ${result.amount}ml Wasser eingetragen!`)
+        toast.success(`${result.amount}ml Wasser eingetragen!`)
         onDone?.()
 
       } else if (result.type === 'sport' && result.sport) {
@@ -72,7 +72,7 @@ export default function VoiceInput({ defaultMealType = 'snack', onDone }: Props)
         const weight = Number(profile?.weight) || 75
         const cal = calculateCaloriesBurned(weight, duration, sport.metMedium) || caloriesBurned
         addActivityLog({ id: uid(), date: today, sport, duration, intensity: 'medium', caloriesBurned: cal, timestamp: Date.now() })
-        toast.success(`🎙️ ${name}, ${duration} Min – ${cal} kcal eingetragen!`)
+        toast.success(`${name}, ${duration} Min – ${cal} kcal eingetragen!`)
         onDone?.()
 
       } else {

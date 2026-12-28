@@ -1,7 +1,8 @@
 import { useState, useMemo, useRef } from 'react'
-import { Scale, Camera, X, Loader } from 'lucide-react'
+import { Scale, Camera, X, Loader, Dumbbell } from 'lucide-react'
 import { CSSBarChart, CSSLineChart } from './MiniChart'
 import { useStore } from '../store/useStore'
+import Glyph from './Glyph'
 import { getLast7Days, getLast30Days, formatDate, getDayName, uid, imageFileToDataUrl, imageToBase64 } from '../utils/calculations'
 import { analyzeBodyPhoto } from '../utils/api'
 import toast from 'react-hot-toast'
@@ -36,7 +37,7 @@ export default function Statistics() {
       const dataUrl  = await imageFileToDataUrl(file)
       const analysis = await analyzeBodyPhoto(b64, apiKeys.anthropic)
       addBeforeAfterPhoto({ id: uid(), date: today, photo: dataUrl, weight: profile?.weight, analysis })
-      toast.success('Foto analysiert! 🎯')
+      toast.success('Foto analysiert!')
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'Fehler', { duration: 5000 })
     }
@@ -86,7 +87,7 @@ export default function Statistics() {
     const w=parseFloat(newWeight)
     if (!w||w<30||w>300) { toast.error('Ungültiges Gewicht'); return }
     addWeightEntry({ date:today, weight:w })
-    toast.success(`${w} kg eingetragen! ✅`)
+    toast.success(`${w} kg eingetragen!`)
     setNewWeight(''); setShowInput(false)
   }
 
@@ -94,22 +95,22 @@ export default function Statistics() {
     const file=e.target.files?.[0]; if (!file) return
     const url=await imageFileToDataUrl(file)
     addBeforeAfterPhoto({ id:uid(), date:today, photo:url, weight:profile?.weight })
-    toast.success('Foto gespeichert! 📸')
+    toast.success('Foto gespeichert!')
   }
 
-  const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(74,140,92,0.1)', borderRadius:16, color:'var(--text-1)', padding:'13px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
+  const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', borderRadius:16, color:'var(--text-1)', padding:'13px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
 
   const TABS = [
-    { id:'week'   as const, label:'📊 Woche'  },
-    { id:'weight' as const, label:'⚖️ Gewicht'},
-    { id:'body'   as const, label:'💪 Körper' },
-    { id:'photos' as const, label:'📸 Fotos'  },
+    { id:'week'   as const, label:'Woche'  },
+    { id:'weight' as const, label:'Gewicht'},
+    { id:'body'   as const, label:'Körper' },
+    { id:'photos' as const, label:'Fotos'  },
   ]
 
   return (
     <div className="h-dvh overflow-y-auto overflow-x-hidden pb-nav anim-fade" style={{ background:'var(--bg)' }}>
       <div className="pt-safe px-5 pb-5 relative overflow-hidden" style={{ background:'var(--bg)', borderBottom:'1px solid #e8f0ea' }}>
-        <div className="absolute" style={{ top:-40,right:-40,width:200,height:200,background:'radial-gradient(circle,rgba(74,140,92,0.05),transparent 70%)',pointerEvents:'none' }}/>
+        <div className="absolute" style={{ top:-40,right:-40,width:200,height:200,background:'radial-gradient(circle,rgba(90,138,106,0.05),transparent 70%)',pointerEvents:'none' }}/>
         <h1 className="text-2xl font-black mb-3 relative" style={{ color:'var(--text-1)' }}>Statistiken</h1>
         <div className="grid grid-cols-3 gap-2">
           {[{v:`${avgCals}`,u:'kcal/Tag',l:'Ø Kalorien'},{v:`${goalDays}`,u:'Tage',l:'Ziel erreicht'},{v:`${totalDays}`,u:'Tage',l:'Eingetragen'}].map((s)=>(
@@ -126,22 +127,22 @@ export default function Statistics() {
         {/* Streak hero */}
         <div className="glass p-5 mb-4 flex items-center gap-4">
           <div className="w-16 h-16 rounded-3xl flex items-center justify-center text-4xl flex-shrink-0"
-            style={{ background:'rgba(74,140,92,0.08)', border:'1px solid rgba(74,140,92,0.15)' }}>
-            {streak>0?'🔥':'💤'}
+            style={{ background:'rgba(90,138,106,0.08)', border:'1px solid rgba(90,138,106,0.15)' }}>
+            <Glyph e={streak>0?'🔥':'💤'} size={28} />
           </div>
           <div>
             <p className="text-5xl font-black" style={{ color:'var(--gold)' }}>{streak}</p>
             <p className="text-sm font-bold" style={{ color:'var(--text-1)' }}>{streak===1?'Tag':'Tage'} Streak</p>
-            <p className="text-xs" style={{ color:'var(--text-3)' }}>{streak>0?'Weiter so! 🎉':'Starte heute!'}</p>
+            <p className="text-xs" style={{ color:'var(--text-3)' }}>{streak>0?'Weiter so!':'Starte heute!'}</p>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1.5 p-1.5 rounded-2xl mb-4" style={{ background:'rgba(74,140,92,0.06)', border:'1px solid rgba(74,140,92,0.08)' }}>
+        <div className="flex gap-1.5 p-1.5 rounded-2xl mb-4" style={{ background:'rgba(90,138,106,0.06)', border:'1px solid rgba(90,138,106,0.08)' }}>
           {TABS.map((t)=>(
             <button key={t.id} onClick={()=>setActiveTab(t.id)}
               className="flex-1 py-2.5 rounded-xl text-xs font-bold transition-all"
-              style={activeTab===t.id ? { background:'var(--grad-gold)', color:'#fff' } : { color:'var(--text-3)' }}>
+              style={activeTab===t.id ? { background:'#fff', color:'var(--text-1)', boxShadow:'0 1px 4px rgba(31,58,44,0.12)' } : { color:'var(--text-3)' }}>
               {t.label}
             </button>
           ))}
@@ -154,10 +155,10 @@ export default function Statistics() {
               <CSSBarChart
                 height={140}
                 unit=" kcal"
-                data={weekData.map(d => ({ label: d.day, value: d.calories, value2: d.burned, color: '#f59e0b', color2: '#10b981' }))}
+                data={weekData.map(d => ({ label: d.day, value: d.calories, value2: d.burned, color: '#b08a4a', color2: '#5a8a6a' }))}
               />
               <div className="flex gap-4 mt-2">
-                {[{c:'#f59e0b',l:'Gegessen'},{c:'#10b981',l:'Verbrannt'}].map(item=>(
+                {[{c:'#b08a4a',l:'Gegessen'},{c:'#5a8a6a',l:'Verbrannt'}].map(item=>(
                   <span key={item.l} className="flex items-center gap-1.5 text-xs" style={{ color:'var(--text-3)' }}>
                     <span className="w-2.5 h-2.5 rounded-sm inline-block flex-shrink-0" style={{ background:item.c }}/>
                     {item.l}
@@ -170,7 +171,7 @@ export default function Statistics() {
               <CSSBarChart
                 height={110}
                 unit=" g"
-                data={weekData.map(d => ({ label: d.day, value: d.protein, color: '#3b82f6' }))}
+                data={weekData.map(d => ({ label: d.day, value: d.protein, color: '#6886a3' }))}
               />
             </div>
             <div className="glass p-4">
@@ -181,7 +182,7 @@ export default function Statistics() {
                   return (
                     <div key={date} title={`${date}: ${Math.round(s.totalCalories)} kcal`}
                       className="w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-bold"
-                      style={{ background: !hasData?'rgba(74,140,92,0.06)':s.goalMet?'rgba(16,185,129,0.2)':'rgba(239,68,68,0.15)', color:!hasData?'var(--text-3)':s.goalMet?'#10b981':'#ef4444', border:`1px solid ${!hasData?'rgba(74,140,92,0.08)':s.goalMet?'rgba(16,185,129,0.3)':'rgba(239,68,68,0.2)'}` }}>
+                      style={{ background: !hasData?'rgba(90,138,106,0.06)':s.goalMet?'rgba(90,138,106,0.2)':'rgba(181,101,90,0.15)', color:!hasData?'var(--text-3)':s.goalMet?'#5a8a6a':'#b5655a', border:`1px solid ${!hasData?'rgba(90,138,106,0.08)':s.goalMet?'rgba(90,138,106,0.3)':'rgba(181,101,90,0.2)'}` }}>
                       {hasData?(s.goalMet?'✓':'✗'):'·'}
                     </div>
                   )
@@ -203,7 +204,7 @@ export default function Statistics() {
                 <div className="text-right">
                   {weightChange!==null && (
                     <>
-                      <p className="text-2xl font-black" style={{ color:weightChange<=0?'#10b981':'#ef4444' }}>
+                      <p className="text-2xl font-black" style={{ color:weightChange<=0?'#5a8a6a':'#b5655a' }}>
                         {weightChange>0?'+':''}{weightChange} kg
                       </p>
                       <p className="text-xs" style={{ color:'var(--text-3)' }}>Veränderung</p>
@@ -218,7 +219,7 @@ export default function Statistics() {
                 <p className="label mb-2">Verlauf</p>
                 <CSSLineChart
                   data={weightData.map(d => ({ label: d.date, value: d.weight }))}
-                  color="#f59e0b"
+                  color="#b08a4a"
                   unit=" kg"
                   height={180}
                 />
@@ -258,8 +259,8 @@ export default function Statistics() {
         {activeTab==='body' && (
           <div className="space-y-3">
             {/* Disclaimer */}
-            <div className="glass p-4" style={{ background:'rgba(74,140,92,0.05)', borderColor:'rgba(74,140,92,0.18)' }}>
-              <p className="text-xs font-bold" style={{ color:'var(--gold)' }}>⚠️ KI-Schätzung · kein medizinischer Rat</p>
+            <div className="glass p-4" style={{ background:'rgba(90,138,106,0.05)', borderColor:'rgba(90,138,106,0.18)' }}>
+              <p className="text-xs font-bold" style={{ color:'var(--gold)' }}>KI-Schätzung · kein medizinischer Rat</p>
               <p className="text-xs mt-1" style={{ color:'var(--text-3)' }}>Claude AI analysiert Fotos visuell. Die Werte sind grobe Schätzungen und ersetzen keine medizinische Beurteilung.</p>
             </div>
 
@@ -268,16 +269,16 @@ export default function Statistics() {
               onChange={(e) => e.target.files?.[0] && analyzePhoto(e.target.files[0])} />
             <button onClick={() => bodyFileRef.current?.click()} disabled={bodyAnalyzing}
               className="w-full py-5 rounded-3xl flex items-center justify-center gap-3 glass-press disabled:opacity-50"
-              style={{ background:'rgba(139,92,246,0.1)', border:'2px dashed rgba(139,92,246,0.3)' }}>
+              style={{ background:'rgba(139,124,176,0.1)', border:'2px dashed rgba(139,124,176,0.3)' }}>
               {bodyAnalyzing
-                ? <><Loader size={22} className="animate-spin" style={{ color:'#a78bfa' }}/><span className="font-bold" style={{ color:'var(--text-1)' }}>KI analysiert…</span></>
-                : <><Camera size={24} style={{ color:'#a78bfa' }}/><span className="font-bold" style={{ color:'var(--text-1)' }}>Körperfoto aufnehmen + analysieren</span></>}
+                ? <><Loader size={22} className="animate-spin" style={{ color:'#8b7cb0' }}/><span className="font-bold" style={{ color:'var(--text-1)' }}>KI analysiert…</span></>
+                : <><Camera size={24} style={{ color:'#8b7cb0' }}/><span className="font-bold" style={{ color:'var(--text-1)' }}>Körperfoto aufnehmen + analysieren</span></>}
             </button>
 
             {/* Photo gallery with analysis */}
             {beforeAfterPhotos.length === 0 ? (
               <div className="glass p-8 text-center">
-                <p className="text-3xl mb-2">💪</p>
+                <p className="text-3xl mb-2"><Dumbbell size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
                 <p className="text-sm font-bold" style={{ color:'var(--text-2)' }}>Noch keine Körperfotos</p>
                 <p className="text-xs mt-1" style={{ color:'var(--text-3)' }}>Füge dein erstes Foto hinzu um deinen Fortschritt zu tracken</p>
               </div>
@@ -322,9 +323,9 @@ export default function Statistics() {
                             <div className="mt-2 space-y-1">
                               <div className="flex flex-wrap gap-1.5">
                                 {[
-                                  { label:'KFA', val: photo.analysis.bodyFatRange, color:'#4a8c5c' },
-                                  { label:'Muskeltonus', val: photo.analysis.muscleTonus, color:'#10b981' },
-                                  { label:'Level', val: photo.analysis.fitnessLevel, color:'#60a5fa' },
+                                  { label:'KFA', val: photo.analysis.bodyFatRange, color:'#5a8a6a' },
+                                  { label:'Muskeltonus', val: photo.analysis.muscleTonus, color:'#5a8a6a' },
+                                  { label:'Level', val: photo.analysis.fitnessLevel, color:'#6886a3' },
                                 ].map((item) => (
                                   <span key={item.label} className="text-[10px] font-bold px-2 py-0.5 rounded-lg"
                                     style={{ background:`${item.color}15`, color:item.color }}>
@@ -374,11 +375,11 @@ export default function Statistics() {
 
         {activeTab==='photos' && (
           <div className="space-y-3">
-            <div className="glass p-4" style={{ background:'rgba(139,92,246,0.06)', borderColor:'rgba(139,92,246,0.15)' }}>
+            <div className="glass p-4" style={{ background:'rgba(139,124,176,0.06)', borderColor:'rgba(139,124,176,0.15)' }}>
               <p className="text-sm" style={{ color:'var(--text-2)' }}>Dokumentiere deinen Fortschritt mit Vorher/Nachher-Fotos.</p>
             </div>
             <label className="w-full py-4 rounded-3xl font-black text-base flex items-center justify-center gap-2 cursor-pointer glass-press transition-all"
-              style={{ background:'var(--grad-purple)', color:'#fff', minHeight:52, boxShadow:'0 0 24px rgba(139,92,246,0.3)' }}>
+              style={{ background:'var(--grad-purple)', color:'#fff', minHeight:52, boxShadow:'0 0 24px rgba(139,124,176,0.3)' }}>
               <Camera size={18}/>Foto hinzufügen
               <input type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoUpload}/>
             </label>
@@ -401,7 +402,7 @@ export default function Statistics() {
               </div>
             ) : (
               <div className="glass p-10 text-center">
-                <p className="text-3xl mb-2">📸</p>
+                <p className="text-3xl mb-2"><Camera size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
                 <p className="text-sm" style={{ color:'var(--text-3)' }}>Noch keine Fotos</p>
               </div>
             )}

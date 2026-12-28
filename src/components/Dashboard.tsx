@@ -1,11 +1,13 @@
 import { useMemo, useState, useRef, useCallback, lazy, Suspense } from 'react'
-import { Settings, Droplets, Flame, Activity, Zap, Plus, ChevronRight, Footprints, RefreshCw, ChevronDown, ChevronUp, Loader, Brain } from 'lucide-react'
+import { ChevronDown, ChevronRight, Droplets, Flame, Footprints, Loader, Minus, Pizza, Plus, RefreshCw, ScanLine, Target, User, Users, Utensils, Watch, Zap } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { formatDate, getMacroTargets, getTodayQuote, waterGoal, getBMI } from '../utils/calculations'
+import Glyph from './Glyph'
+import DayBalance from './DayBalance'
+import CalorieGoalSettings from './CalorieGoalSettings'
+import { formatDate, getMacroTargets, waterGoal, getBMI } from '../utils/calculations'
 import { generateEnergyPlan, getMuscleRecovery } from '../utils/insights'
 import { getProteinHelp } from '../utils/api'
 import { syncWhoop } from '../lib/whoopSync'
-import CalorieGoalSettings from './CalorieGoalSettings'
 import type { WhoopData, WhoopDayHistory, ActivityLog } from '../types'
 
 const BodyScanScreen = lazy(() => import('./BodyScanScreen'))
@@ -17,15 +19,16 @@ const C = {
   primary:   '#5a8a6a',
   accent:    '#7ab08a',
   light:     '#e8f2ec',
-  warm:      '#8b7cb0',    // Pastell-Lavendel – für Warn/Negativ-Elemente
+  warm:      '#8b7cb0',
   warmLight: '#eeebf5',
   text:      '#1a2e1f',
-  secondary: '#6b8570',
-  tertiary:  '#9db3a2',
-  border:    '#e8f0ea',
-  bg:        '#f8faf8',
-  card:      '#ffffff',
+  secondary: '#566d5c',
+  tertiary:  '#788d7f',
+  border:    '#e6ece6',
+  bg:        '#f5f7f4',
 } as const
+
+const de = (n: number, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: digits })
 
 function greeting() {
   const h = new Date().getHours()
@@ -34,12 +37,12 @@ function greeting() {
   return 'Guten Abend'
 }
 
-// ── Recovery color (restrained) ────────────────────────────────────────────
 function recoveryColor(r: number) {
   if (r >= 67) return C.primary
-  if (r >= 34) return '#8aaa6a'
-  return C.secondary
+  if (r >= 34) return '#b08a4a'
+  return '#b5655a'
 }
+
 function recoveryLabel(r: number) {
   if (r >= 67) return 'Hohe Recovery'
   if (r >= 34) return 'Moderate Recovery'
@@ -51,182 +54,152 @@ function recoveryAdvice(d: WhoopData): string {
   if (r >= 34) return 'Leichtes Training oder Spaziergang empfohlen'
   return 'Ruhetag empfohlen – viel Protein und Schlaf'
 }
-function sleepAdvice(d: WhoopData): string {
-  const dur = d.sleepDuration ?? 0
-  if (dur === 0)  return ''
-  if (dur < 6)    return `Nur ${dur}h – mehr Erholung einplanen`
-  if (dur >= 7.5) return 'Sehr guter Schlaf'
-  return 'Ausreichend Schlaf'
+
+// ── Aufklappbare Zeile, hält Seltenes griffbereit ohne Platz zu nehmen ─────
+function Row({ icon, title, detail, children }: { icon: React.ReactNode; title: string; detail: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="glass-press w-full flex items-center gap-3 text-left" style={{ padding: '14px 18px', minHeight: 60 }}>
+        {icon}
+        <span className="flex-1 block" style={{ minWidth: 0 }}>
+          <span className="block" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>{title}</span>
+          <span className="block truncate" style={{ color: C.secondary, fontSize: 13 }}>{detail}</span>
+        </span>
+        <ChevronDown size={17} style={{ color: C.tertiary, flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+      </button>
+      {open && <div style={{ padding: '2px 18px 18px' }}>{children}</div>}
+    </div>
+  )
 }
 
-// ── Whoop Widget (light design) ────────────────────────────────────────────
-function WhoopWidget({
-  whoopData, whoopHistory, lastSyncAt, syncError, onConnect, onDetails,
-}: {
-  whoopData: WhoopData | null
-  whoopHistory: WhoopDayHistory[]
+const rowIcon = { color: C.primary, flexShrink: 0 } as const
+
+// ── Whoop ──────────────────────────────────────────────────────────────────
+function WhoopCard({ data, history, lastSyncAt, syncError, onConnect, onDetails }: {
+  data: WhoopData | null
+  history: WhoopDayHistory[]
   lastSyncAt: number
   syncError: string
   onConnect: () => void
   onDetails: () => void
 }) {
-  const minAgo = lastSyncAt > 0 ? Math.round((Date.now() - lastSyncAt) / 60000) : null
-
-  if (!whoopData) {
+  if (!data) {
     return (
-      <button onClick={onConnect}
-        className="glass-press w-full flex items-center gap-3 text-left"
-        style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '14px 16px' }}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 18 }}>⌚</div>
-        <div className="flex-1" style={{ minWidth: 0 }}>
-          <p style={{ color: C.text, fontSize: 15, fontWeight: 500 }}>Whoop verbinden</p>
-          <p style={{ color: syncError ? C.warm : C.secondary, fontSize: 13 }}>{syncError || 'Verbrauch, Schritte und Belastung live'}</p>
-        </div>
-        <ChevronRight size={16} style={{ color: C.tertiary, flexShrink: 0 }} />
+      <button onClick={onConnect} className="glass glass-press w-full flex items-center gap-3 text-left" style={{ padding: '16px 18px' }}>
+        <Watch size={20} strokeWidth={1.6} style={rowIcon} />
+        <span className="flex-1 block" style={{ minWidth: 0 }}>
+          <span className="block" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>Whoop verbinden</span>
+          <span className="block" style={{ color: syncError ? C.warm : C.secondary, fontSize: 13 }}>{syncError || 'Verbrauch, Schritte und Belastung live'}</span>
+        </span>
+        <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
       </button>
     )
   }
 
-  const rc     = recoveryColor(whoopData.recovery)
-  const sleep  = whoopData.sleepDuration   ?? 0
-  const deep   = whoopData.deepSleep       ?? 0
-  const rem    = whoopData.remSleep        ?? 0
-  const strain = whoopData.strain          ?? 0
-  const live   = !syncError && minAgo !== null && minAgo < 10
-
-  const ringSize = 64
-  const ringStroke = 6
-  const ringR = (ringSize - ringStroke) / 2
-  const ringCirc = 2 * Math.PI * ringR
-  const ringDash = ringCirc * Math.min(1, whoopData.recovery / 100)
+  const minAgo = lastSyncAt > 0 ? Math.round((Date.now() - lastSyncAt) / 60000) : null
+  const rc     = recoveryColor(data.recovery)
+  const size = 76, stroke = 6, r = (size - stroke) / 2, circ = 2 * Math.PI * r
+  const metrics = [
+    { label: 'Verbrauch', value: data.dailyBurn ? de(data.dailyBurn) : '–', unit: 'kcal' },
+    { label: 'Schritte',  value: data.steps != null ? de(data.steps) : '–', unit: '' },
+    { label: 'Belastung', value: data.strain > 0 ? de(data.strain, 1) : '–', unit: 'von 21' },
+    { label: 'Schlaf',    value: data.sleepDuration ? de(data.sleepDuration, 1) : '–', unit: 'h' },
+  ]
 
   return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '16px' }}>
-      <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-        <div className="flex items-center gap-2">
-          <span style={{ fontSize: 15 }}>⌚</span>
-          <span style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Whoop</span>
-          {live && <span style={{ fontSize: 11, color: C.primary, fontWeight: 500 }}>● Live</span>}
-        </div>
-        {minAgo !== null && (
-          <div className="flex items-center gap-1" style={{ color: C.tertiary, fontSize: 11 }}>
-            <RefreshCw size={10} />
-            <span>{minAgo === 0 ? 'gerade' : `vor ${minAgo} Min.`}</span>
-          </div>
-        )}
-      </div>
-
+    <div className="glass" style={{ padding: 18 }}>
       {syncError && (
-        <button onClick={onConnect} style={{ width: '100%', textAlign: 'left', marginBottom: 14, padding: '10px 12px', borderRadius: 12, background: C.warmLight, color: C.warm, fontSize: 12, fontWeight: 500 }}>
+        <button onClick={onConnect} className="w-full text-left" style={{ marginBottom: 14, padding: '10px 14px', borderRadius: 12, background: C.warmLight, color: '#6b5c92', fontSize: 13, fontWeight: 500 }}>
           {syncError}
         </button>
       )}
 
-      {/* Heute: Verbrauch, Schritte, Belastung */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8, marginBottom: 14 }}>
-        {[
-          { icon: Flame,      label: 'Verbrauch', value: whoopData.dailyBurn ? whoopData.dailyBurn.toLocaleString('de') : '–', unit: 'kcal bis jetzt' },
-          { icon: Footprints, label: 'Schritte',  value: whoopData.steps?.toLocaleString('de') ?? '–',                        unit: 'heute' },
-          { icon: Activity,   label: 'Belastung', value: strain > 0 ? strain.toLocaleString('de', { minimumFractionDigits: 1 }) : '–', unit: 'von 21' },
-        ].map(({ icon: Icon, label, value, unit }) => (
-          <div key={label} style={{ background: C.light, borderRadius: 12, padding: '12px 10px' }}>
-            <div className="flex items-center gap-1" style={{ color: C.secondary, fontSize: 11 }}>
-              <Icon size={12} strokeWidth={1.75} style={{ flexShrink: 0 }} />
-              <span className="truncate">{label}</span>
-            </div>
-            <p style={{ color: C.text, fontSize: 20, fontWeight: 600, lineHeight: 1, marginTop: 8, letterSpacing: '-0.5px' }}>{value}</p>
-            <p style={{ color: C.secondary, fontSize: 10, marginTop: 4 }}>{unit}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Recovery row */}
-      <div className="flex items-center gap-4" style={{ marginBottom: 14 }}>
-        <div style={{ position: 'relative', width: ringSize, height: ringSize, flexShrink: 0 }}>
-          <svg width={ringSize} height={ringSize} style={{ position: 'absolute' }}>
-            <circle cx={ringSize/2} cy={ringSize/2} r={ringR} fill="none" stroke={C.light} strokeWidth={ringStroke} />
-            <circle cx={ringSize/2} cy={ringSize/2} r={ringR} fill="none" stroke={rc} strokeWidth={ringStroke}
-              strokeDasharray={`${ringDash} ${ringCirc}`} strokeLinecap="round"
-              transform={`rotate(-90 ${ringSize/2} ${ringSize/2})`}
-              style={{ transition: 'stroke-dasharray 0.8s ease' }} />
-          </svg>
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: 15, fontWeight: 600, color: rc, lineHeight: 1 }}>{whoopData.recovery}%</span>
-          </div>
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ color: rc, fontSize: 15, fontWeight: 500, marginBottom: 2 }}>{recoveryLabel(whoopData.recovery)}</p>
-          <p style={{ color: C.secondary, fontSize: 12 }}>{recoveryAdvice(whoopData)}</p>
-          <div style={{ display: 'flex', gap: 12, marginTop: 6 }}>
-            {whoopData.hrv > 0 && (
-              <span style={{ color: C.secondary, fontSize: 11 }}>HRV <strong style={{ color: C.text }}>{whoopData.hrv}ms</strong></span>
+      <button onClick={onDetails} className="glass-press w-full text-left block">
+        <span className="flex items-center gap-4">
+          <span className="block" style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+            <svg width={size} height={size} aria-hidden="true">
+              <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={C.light} strokeWidth={stroke} />
+              <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={rc} strokeWidth={stroke}
+                strokeDasharray={`${circ * Math.min(1, data.recovery / 100)} ${circ}`} strokeLinecap="round"
+                transform={`rotate(-90 ${size/2} ${size/2})`} />
+            </svg>
+            <span className="flex items-center justify-center" style={{ position: 'absolute', inset: 0, color: C.text, fontSize: 20, fontWeight: 600, letterSpacing: '-0.02em' }}>
+              {data.recovery}<span style={{ fontSize: 12, fontWeight: 500 }}>%</span>
+            </span>
+          </span>
+          <span className="flex-1 block" style={{ minWidth: 0 }}>
+            <span className="block" style={{ color: C.text, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>{recoveryLabel(data.recovery)}</span>
+            <span className="block" style={{ color: C.secondary, fontSize: 13, marginTop: 2 }}>{recoveryAdvice(data)}</span>
+            {minAgo !== null && (
+              <span className="flex items-center gap-1" style={{ color: C.tertiary, fontSize: 12, marginTop: 4 }}>
+                <RefreshCw size={11} /> Whoop, {minAgo < 1 ? 'gerade aktualisiert' : minAgo < 60 ? `vor ${minAgo} Min.` : `vor ${Math.round(minAgo / 60)} Std.`}
+              </span>
             )}
-            {whoopData.restingHR > 0 && (
-              <span style={{ color: C.secondary, fontSize: 11 }}>Ruhepuls <strong style={{ color: C.text }}>{whoopData.restingHR}</strong></span>
-            )}
-          </div>
-        </div>
-      </div>
+          </span>
+          <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
+        </span>
 
-      {sleep > 0 && (
-        <div className="flex items-center justify-between" style={{ background: C.bg, borderRadius: 12, padding: '12px 14px', border: `1px solid ${C.border}` }}>
-          <div>
-            <p style={{ color: C.secondary, fontSize: 11, marginBottom: 4 }}>Schlaf</p>
-            <p style={{ color: C.text, fontSize: 20, fontWeight: 600, lineHeight: 1 }}>{sleep.toLocaleString('de')} h</p>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            {whoopData.sleepQuality > 0 && <p style={{ color: C.secondary, fontSize: 11 }}>{whoopData.sleepQuality}% Qualität</p>}
-            {(deep > 0 || rem > 0) && (
-              <p style={{ color: C.tertiary, fontSize: 11, marginTop: 2 }}>{deep.toLocaleString('de')} h Tief · {rem.toLocaleString('de')} h REM</p>
-            )}
-            <p style={{ color: C.primary, fontSize: 11, marginTop: 2 }}>{sleepAdvice(whoopData)}</p>
-          </div>
-        </div>
-      )}
+        <span className="grid" style={{ gridTemplateColumns: 'repeat(4, auto)', justifyContent: 'space-between', gap: 8, marginTop: 18, paddingTop: 16, borderTop: `1px solid ${C.border}` }}>
+          {metrics.map((m) => (
+            <span key={m.label} className="block">
+              <span className="block" style={{ color: C.secondary, fontSize: 12 }}>{m.label}</span>
+              <span className="block" style={{ color: C.text, fontSize: 18, fontWeight: 600, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+                {m.value}{m.unit && <span style={{ color: C.tertiary, fontSize: 11, fontWeight: 400, letterSpacing: 0 }}> {m.unit}</span>}
+              </span>
+            </span>
+          ))}
+        </span>
 
-      {/* 7-day trend */}
-      {whoopHistory.length > 1 && (
-        <div style={{ marginTop: 12, display: 'flex', gap: 3 }}>
-          {whoopHistory.slice(-7).map((d) => {
-            const col = recoveryColor(d.recovery)
-            return (
-              <div key={d.date} style={{ flex: 1, textAlign: 'center' }}>
-                <div style={{ height: 3, borderRadius: 2, background: col, marginBottom: 2 }} />
-                <span style={{ fontSize: 8, color: C.tertiary }}>{d.recovery}%</span>
-              </div>
-            )
-          })}
-        </div>
-      )}
-
-      {/* Details link */}
-      <button onClick={onDetails}
-        style={{ marginTop: 12, width: '100%', padding: '9px', borderRadius: 12, border: `1px solid ${C.border}`, background: C.bg, color: C.primary, fontSize: 13, fontWeight: 500, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
-        Alle WHOOP-Daten <ChevronRight size={14} strokeWidth={2} />
+        {history.length > 1 && (
+          <>
+          <span className="block" style={{ color: C.secondary, fontSize: 12, marginTop: 16 }}>Recovery der letzten Tage</span>
+          <span className="flex items-end" style={{ gap: 5, height: 34, marginTop: 6 }} aria-hidden="true">
+            {history.slice(-7).map((d) => (
+              <span key={d.date} className="flex-1 block" style={{ height: `${Math.max(12, d.recovery)}%`, borderRadius: 4, background: recoveryColor(d.recovery), opacity: d.date === data.date ? 1 : 0.35 }} />
+            ))}
+          </span>
+          </>
+        )}
       </button>
     </div>
   )
 }
 
-// ── Energy Plan Card (light) ───────────────────────────────────────────────
-function EnergyPlanCard({ whoopData }: { whoopData: WhoopData | null }) {
-  const [open, setOpen] = useState(false)
-  const plan  = useMemo(() => generateEnergyPlan(whoopData), [whoopData])
-  const r     = whoopData?.recovery ?? 50
-  const label = r >= 67 ? 'Hochleistungstag' : r < 34 ? 'Erholungstag' : 'Normaler Tag'
+// ── Was soll ich jetzt essen? ──────────────────────────────────────────────
+function ProteinHelpButton({ protein, goal }: { protein: number; goal: number }) {
+  const profile     = useStore((s) => s.profile)
+  const apiKeys     = useStore((s) => s.apiKeys)
+  const personality = useStore((s) => s.userPersonality)
+  const apiKey      = apiKeys.anthropic || apiKeys.openai
+  const [text, setText]       = useState('')
+  const [loading, setLoading] = useState(false)
+
+  if (!apiKey || protein >= goal) return null
+
+  const ask = async () => {
+    setLoading(true)
+    const time = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })
+    try { setText(await getProteinHelp(protein, goal, time, profile?.name?.split(' ')[0] ?? 'Du', personality.favoriteFoods, apiKey)) }
+    catch (e) { setText(e instanceof Error ? e.message : 'Gerade keine Empfehlung möglich.') }
+    setLoading(false)
+  }
 
   return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' }}>
-      <button className="glass-press w-full flex items-center gap-3 text-left" style={{ padding: '14px 16px' }} onClick={() => setOpen((v) => !v)}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 18 }}>⚡</div>
-        <div className="flex-1" style={{ minWidth: 0 }}>
-          <p style={{ color: C.text, fontSize: 15, fontWeight: 500 }}>Energie-Plan</p>
-          <p style={{ color: C.primary, fontSize: 12 }}>{label}</p>
-        </div>
-        {open ? <ChevronUp size={16} style={{ color: C.tertiary, flexShrink: 0 }} /> : <ChevronDown size={16} style={{ color: C.tertiary, flexShrink: 0 }} />}
+    <div style={{ borderTop: `1px solid ${C.border}`, padding: '14px 18px' }}>
+      <button onClick={ask} disabled={loading} className="glass-press flex items-center gap-2" style={{ color: C.primary, fontSize: 14, fontWeight: 550, minHeight: 32 }}>
+        {loading ? <Loader size={16} className="animate-spin" /> : <Utensils size={16} strokeWidth={1.75} />}
+        {loading ? 'Kalo überlegt' : `Noch ${goal - protein} g Protein: Was soll ich essen?`}
       </button>
-      {open && (
-        <div style={{ padding: '0 16px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {text && <p style={{ color: C.text, fontSize: 14, lineHeight: 1.55, marginTop: 8, whiteSpace: 'pre-wrap' }}>{text}</p>}
+    </div>
+  )
+}
+
+function EnergyPlan({ whoopData }: { whoopData: WhoopData | null }) {
+  const plan = useMemo(() => generateEnergyPlan(whoopData), [whoopData])
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {plan.map((block) => {
             const now = new Date()
             const [startH] = block.time.split('–').map(Number)
@@ -238,11 +211,11 @@ function EnergyPlanCard({ whoopData }: { whoopData: WhoopData | null }) {
                 background: isCurrent ? C.light : C.bg,
                 border: `1px solid ${isCurrent ? C.primary + '33' : C.border}`,
               }}>
-                <span style={{ fontSize: 16, flexShrink: 0 }}>{block.icon}</span>
+                <Glyph e={block.icon} size={17} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="flex items-center gap-2">
                     <span style={{ fontSize: 11, color: C.primary, fontWeight: 500 }}>{block.time}</span>
-                    {isCurrent && <span style={{ fontSize: 9, color: C.primary, fontWeight: 600, background: C.light, padding: '1px 6px', borderRadius: 6 }}>JETZT</span>}
+                    {isCurrent && <span style={{ fontSize: 11, color: C.primary, fontWeight: 600, background: C.light, padding: '1px 6px', borderRadius: 6 }}>Jetzt</span>}
                   </div>
                   <p style={{ fontSize: 13, color: isCurrent ? C.text : C.secondary, marginTop: 1 }}>{block.label}</p>
                   {block.tip && <p style={{ fontSize: 11, color: C.tertiary, marginTop: 1 }}>{block.tip}</p>}
@@ -250,37 +223,23 @@ function EnergyPlanCard({ whoopData }: { whoopData: WhoopData | null }) {
               </div>
             )
           })}
-        </div>
-      )}
     </div>
   )
 }
 
-// ── Muscle Tracker (light) ─────────────────────────────────────────────────
-function MuscleTrackerCard({ activityLogs }: { activityLogs: ActivityLog[] }) {
+function MuscleRow({ activityLogs }: { activityLogs: ActivityLog[] }) {
   const muscles  = useMemo(() => getMuscleRecovery(activityLogs), [activityLogs])
   if (muscles.length === 0) return null
-
   const ready    = muscles.filter((m) => m.ready)
   const notReady = muscles.filter((m) => !m.ready)
-
   return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '14px 16px' }}>
-      <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
-        <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Muskel-Regeneration</p>
-        {ready.length > 0 && (
-          <span style={{ fontSize: 11, color: C.primary, fontWeight: 500, background: C.light, padding: '2px 8px', borderRadius: 8 }}>
-            {ready.length} bereit
-          </span>
-        )}
-      </div>
-
+    <Row icon={<Glyph e="💪" size={20} />} title="Muskelregeneration" detail={notReady.length ? `${notReady.map((m) => m.name).join(', ')} noch in Erholung` : 'Alles bereit'}>
       {notReady.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 10 }}>
           {notReady.map((m) => (
             <div key={m.name}>
               <div className="flex items-center justify-between" style={{ marginBottom: 4 }}>
-                <span style={{ fontSize: 13, color: C.secondary }}>{m.emoji} {m.name}</span>
+                <span style={{ fontSize: 13, color: C.secondary }}>{m.name}</span>
                 <span style={{ fontSize: 12, fontWeight: 500, color: m.pctRecovered >= 75 ? C.accent : C.secondary }}>
                   {m.pctRecovered}%
                 </span>
@@ -297,177 +256,17 @@ function MuscleTrackerCard({ activityLogs }: { activityLogs: ActivityLog[] }) {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
           {ready.map((m) => (
             <span key={m.name} style={{ fontSize: 12, padding: '4px 10px', borderRadius: 8, background: C.light, color: C.primary, border: `1px solid ${C.border}` }}>
-              {m.emoji} {m.name}
+              {m.name}
             </span>
           ))}
         </div>
       )}
-    </div>
+    </Row>
   )
 }
 
-// ── Protein Tracker (light) ────────────────────────────────────────────────
-const PGOAL = 170
 
-function ProteinTrackerCard() {
-  const foodLogs    = useStore((s) => s.foodLogs)
-  const profile     = useStore((s) => s.profile)
-  const apiKeys     = useStore((s) => s.apiKeys)
-  const personality = useStore((s) => s.userPersonality)
-  const apiKey      = apiKeys.anthropic || apiKeys.openai
-  const todayStr    = formatDate()
-
-  const [helpText, setHelpText]       = useState('')
-  const [helpLoading, setHelpLoading] = useState(false)
-  const [showHelp, setShowHelp]       = useState(false)
-
-  const todayFoods = useMemo(() => foodLogs.filter((l) => l.date === todayStr), [foodLogs, todayStr])
-  const protein    = useMemo(() => Math.round(todayFoods.reduce((s, f) => s + (f.macros?.protein ?? 0), 0)), [todayFoods])
-  const remaining  = Math.max(0, PGOAL - protein)
-  const pct        = Math.min(100, Math.round((protein / PGOAL) * 100))
-
-  const proteinStreak = useMemo(() => {
-    let count = protein >= PGOAL ? 1 : 0
-    for (let i = 1; i <= 60; i++) {
-      const d = new Date(); d.setDate(d.getDate() - i)
-      const ds = d.toISOString().split('T')[0]
-      const p  = foodLogs.filter((l) => l.date === ds).reduce((s, f) => s + (f.macros?.protein ?? 0), 0)
-      if (p >= PGOAL) count++
-      else break
-    }
-    return count
-  }, [protein, foodLogs])
-
-  const getHelp = async () => {
-    if (!apiKey || protein >= PGOAL) return
-    setHelpLoading(true)
-    setShowHelp(true)
-    const now = new Date()
-    const timeStr = `${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`
-    try {
-      const text = await getProteinHelp(
-        protein, PGOAL, timeStr,
-        profile?.name?.split(' ')[0] ?? 'Du',
-        personality.favoriteFoods,
-        apiKey,
-      )
-      setHelpText(text)
-    } catch { setHelpText('Keine Empfehlung verfügbar.') }
-    setHelpLoading(false)
-  }
-
-  const ringSize = 120, ringStroke = 10
-  const ringR    = (ringSize - ringStroke) / 2
-  const ringCirc = 2 * Math.PI * ringR
-  const ringDash = ringCirc * Math.min(1, protein / PGOAL)
-
-  return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '16px' }}>
-      <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
-        <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Protein</p>
-        {proteinStreak >= 2 && (
-          <span style={{ fontSize: 11, color: C.primary, fontWeight: 500, background: C.light, padding: '2px 8px', borderRadius: 8 }}>
-            {proteinStreak}d Streak
-          </span>
-        )}
-      </div>
-
-      <div className="flex items-center gap-4" style={{ marginBottom: 14 }}>
-        {/* Ring */}
-        <div style={{ position: 'relative', width: ringSize, height: ringSize, flexShrink: 0 }}>
-          <svg width={ringSize} height={ringSize} style={{ position: 'absolute' }}>
-            <circle cx={ringSize/2} cy={ringSize/2} r={ringR} fill="none" stroke={C.light} strokeWidth={ringStroke} />
-            <circle cx={ringSize/2} cy={ringSize/2} r={ringR} fill="none" stroke={C.primary} strokeWidth={ringStroke}
-              strokeDasharray={`${ringDash} ${ringCirc}`} strokeLinecap="round"
-              transform={`rotate(-90 ${ringSize/2} ${ringSize/2})`}
-              style={{ transition: 'stroke-dasharray 1.2s cubic-bezier(0.16,1,0.3,1)' }} />
-          </svg>
-          <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-            <span style={{ fontSize: 28, fontWeight: 600, color: C.text, lineHeight: 1 }}>{protein}</span>
-            <span style={{ fontSize: 11, color: C.tertiary, marginTop: 2 }}>/ {PGOAL}g</span>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8, minWidth: 0 }}>
-          <div>
-            <div className="flex justify-between" style={{ marginBottom: 4 }}>
-              <span style={{ fontSize: 12, color: C.secondary }}>{pct}% erreicht</span>
-              {protein < PGOAL && <span style={{ fontSize: 12, color: C.tertiary }}>noch {remaining}g</span>}
-            </div>
-            <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${pct}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
-            </div>
-          </div>
-          <div style={{ background: C.bg, borderRadius: 10, padding: '8px 10px', border: `1px solid ${C.border}` }}>
-            <p style={{ fontSize: 12, color: protein >= PGOAL ? C.primary : C.secondary }}>
-              {protein >= PGOAL
-                ? 'Tagesziel erreicht!'
-                : protein === 0
-                ? 'Noch kein Protein heute'
-                : `Noch ${remaining}g bis zum Ziel`}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <button
-        onClick={getHelp}
-        disabled={helpLoading || !apiKey || protein >= PGOAL}
-        className="glass-press w-full"
-        style={{
-          padding: '11px', borderRadius: 12, border: `1px solid ${C.border}`,
-          background: protein >= PGOAL ? C.light : C.bg,
-          color: protein >= PGOAL ? C.primary : C.secondary,
-          fontSize: 13, fontWeight: 500, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-          opacity: (!apiKey || protein >= PGOAL) ? 0.6 : 1,
-        }}>
-        {helpLoading ? <><Loader size={13} style={{ animation: 'spin 1s linear infinite' }} /> Kalo denkt…</> : protein >= PGOAL ? 'Tagesziel erreicht!' : 'Was soll ich jetzt essen?'}
-      </button>
-
-      {showHelp && helpText && (
-        <div style={{ marginTop: 10, padding: '12px 14px', background: C.light, borderRadius: 12, border: `1px solid ${C.border}` }}>
-          <p style={{ fontSize: 12, fontWeight: 500, color: C.primary, marginBottom: 4 }}>Kalos Empfehlung</p>
-          <p style={{ fontSize: 13, color: C.text, lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>{helpText}</p>
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ── Kalorienziel mit Einstellungen ─────────────────────────────────────────────
-function CalorieGoalCard() {
-  const [open, setOpen] = useState(false)
-  const hasWhoop       = useStore((s) => s.getWhoopBaseBurn() !== null)
-  const adaptiveTarget = useStore((s) => s.getDailyCalorieTarget())
-
-  return (
-    <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, overflow: 'hidden' }}>
-      <button className="glass-press w-full flex items-center gap-3 text-left" style={{ padding: '14px 16px' }} onClick={() => setOpen((v) => !v)}>
-        <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Brain size={18} style={{ color: C.primary }} />
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ color: C.text, fontSize: 15, fontWeight: 500 }}>Kalorienziel</p>
-          <p style={{ color: C.secondary, fontSize: 12 }}>
-            {adaptiveTarget.toLocaleString('de')} kcal · {hasWhoop ? 'aus Whoop berechnet' : 'geschätzt'}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          {open ? <ChevronUp size={16} style={{ color: C.tertiary }} /> : <ChevronDown size={16} style={{ color: C.tertiary }} />}
-        </div>
-      </button>
-
-      {open && (
-        <div style={{ padding: '4px 16px 16px' }}>
-          <CalorieGoalSettings />
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ── Main Dashboard ─────────────────────────────────────────────────────────
+// ── Startseite ─────────────────────────────────────────────────────────────
 export default function Dashboard() {
   const profile        = useStore((s) => s.profile)
   const foodLogs       = useStore((s) => s.foodLogs)
@@ -476,6 +275,7 @@ export default function Dashboard() {
   const whoopData      = useStore((s) => s.whoopData)
   const whoopHistory   = useStore((s) => s.whoopHistory)
   const whoopLastSync  = useStore((s) => s.whoopLastSyncAt)
+  const whoopSyncError = useStore((s) => s.whoopSyncError)
   const cheatDays      = useStore((s) => s.cheatDays)
   const stepsToday     = useStore((s) => s.stepsToday)
   const setStepsToday  = useStore((s) => s.setStepsToday)
@@ -483,7 +283,6 @@ export default function Dashboard() {
   const addCheatDay    = useStore((s) => s.addCheatDay)
   const removeCheatDay = useStore((s) => s.removeCheatDay)
   const setActiveTab   = useStore((s) => s.setActiveTab)
-  const whoopSyncError = useStore((s) => s.whoopSyncError)
 
   const [showBodyScan, setShowBodyScan] = useState(false)
   const [showWhoopScreen, setShowWhoopScreen] = useState(false)
@@ -504,26 +303,26 @@ export default function Dashboard() {
   }, [pullY])
 
   // Whoop zählt Schritte selbst, von Hand eintragen geht nur ohne Whoop Daten
-  const whoopSteps = whoopData?.date === today ? whoopData.steps ?? null : null
-  const steps      = whoopSteps ?? stepsToday
+  const whoopToday = whoopData?.date === today ? whoopData : null
+  const whoopSteps = whoopToday?.steps ?? null
 
   const todayFoods = useMemo(() => foodLogs.filter((l) => l.date === today), [foodLogs])
   const todayActs  = useMemo(() => activityLogs.filter((l) => l.date === today), [activityLogs])
   const water      = useMemo(() => waterLogs.find((w) => w.date === today)?.amount ?? 0, [waterLogs])
-
-  const calories = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.calories ?? 0), 0), [todayFoods])
-  const protein  = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.protein  ?? 0), 0), [todayFoods])
-  const fat      = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.fat      ?? 0), 0), [todayFoods])
-  const carbs    = useMemo(() => todayFoods.reduce((s, f) => s + (f.macros?.carbs    ?? 0), 0), [todayFoods])
-  const burned   = useMemo(() => todayActs.reduce((s, a) => s + a.caloriesBurned, 0) + (whoopSteps === null ? Math.round(stepsToday * 0.04) : 0), [todayActs, stepsToday, whoopSteps])
+  const eaten      = useMemo(() => todayFoods.reduce((s, f) => ({
+    calories: s.calories + (f.macros?.calories ?? 0),
+    protein:  s.protein  + (f.macros?.protein  ?? 0),
+    carbs:    s.carbs    + (f.macros?.carbs    ?? 0),
+    fat:      s.fat      + (f.macros?.fat      ?? 0),
+  }), { calories: 0, protein: 0, carbs: 0, fat: 0 }), [todayFoods])
+  const burned     = useMemo(() => todayActs.reduce((s, a) => s + a.caloriesBurned, 0) + (whoopSteps === null ? Math.round(stepsToday * 0.04) : 0), [todayActs, stepsToday, whoopSteps])
 
   // Basiert das Ziel auf Whoop, steckt Training schon drin und zählt nicht extra
   const adjustedTarget = useStore((s) => s.getDailyCalorieTarget())
   const whoopBased     = useStore((s) => s.getWhoopBaseBurn() !== null)
-  const macroT = useMemo(() => getMacroTargets(adjustedTarget), [adjustedTarget])
-  const net    = whoopBased ? calories : calories - burned
-  const remain = adjustedTarget - net
-  const waterPct = Math.min(1, water / waterGoal())
+  const proteinGoal    = useStore((s) => s.getProteinTarget())
+  const macros         = useMemo(() => getMacroTargets(adjustedTarget, proteinGoal), [adjustedTarget, proteinGoal])
+  const budget         = adjustedTarget + (whoopBased ? 0 : burned)
 
   const streak = useMemo(() => {
     let count = 0
@@ -542,290 +341,151 @@ export default function Dashboard() {
   const isCheatDay = cheatDays.some((c) => c.date === today)
   const bmi        = profile ? getBMI(Number(profile.weight)||0, Number(profile.height)||1) : null
   const dateStr    = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })
-
-  // Shared card style
-  const card = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '16px' }
-  const cardSm = { background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: '14px' }
+  const energy     = whoopData?.recovery ?? 50
+  const goalText   = profile?.goal === 'lose' ? 'Abnehmen' : profile?.goal === 'gain' ? 'Zunehmen' : 'Gewicht halten'
 
   return (
     <div ref={scrollRef} className="pb-nav overflow-y-auto overflow-x-hidden h-dvh anim-fade"
       style={{ background: C.bg }}
       onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
 
-      {/* Pull indicator */}
       {(pullY > 6 || refreshing) && (
         <div className="ptr" style={{ height: pullY || 36 }}>
           <span style={{ color: C.tertiary }}>{refreshing ? 'Aktualisiert…' : 'Loslassen'}</span>
         </div>
       )}
 
-      {/* ── Header ──────────────────────────────────────────────── */}
-      <div className="pt-safe px-5 pb-4" style={{ background: C.card, borderBottom: `1px solid ${C.border}` }}>
-        <div className="flex items-start justify-between">
-          <div>
-            <p style={{ color: C.secondary, fontSize: 13, fontWeight: 500 }}>{greeting()}</p>
-            <h1 style={{ color: C.text, fontSize: 26, fontWeight: 600, letterSpacing: '-0.5px', marginTop: 2, lineHeight: 1.1 }}>
-              {profile?.name?.split(' ')[0] ?? 'Kalorilo'}
-            </h1>
-            <p style={{ color: C.tertiary, fontSize: 12, marginTop: 3 }}>{dateStr}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button onClick={() => setActiveTab('profile')} className="glass-press"
-              style={{ width: 36, height: 36, borderRadius: 10, background: C.light, border: `1px solid ${C.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Settings size={16} style={{ color: C.primary }} strokeWidth={1.5} />
-            </button>
-          </div>
+      <header className="pt-safe px-5 flex items-end justify-between" style={{ paddingBottom: 16 }}>
+        <div>
+          <p style={{ color: C.secondary, fontSize: 13 }}>{dateStr}</p>
+          <h1 style={{ color: C.text, fontSize: 25, letterSpacing: '-0.025em' }}>
+            {greeting()}{profile?.name ? `, ${profile.name.split(' ')[0]}` : ''}
+          </h1>
         </div>
-
-        {/* Quote */}
-        <p style={{ color: C.tertiary, fontSize: 12, fontStyle: 'italic', marginTop: 12, lineHeight: 1.5 }}>
-          {getTodayQuote()}
-        </p>
-      </div>
-
-      {/* ── Content ─────────────────────────────────────────────── */}
-      <div style={{ padding: '14px 14px 0', display: 'flex', flexDirection: 'column', gap: 10 }}>
-
-        {/* ── Whoop ── */}
-        <WhoopWidget
-          whoopData={whoopData}
-          whoopHistory={whoopHistory}
-          lastSyncAt={whoopLastSync}
-          syncError={whoopSyncError}
-          onConnect={() => setActiveTab('profile')}
-          onDetails={() => setShowWhoopScreen(true)}
-        />
-
-        {/* ── 2×2 Grid: Protein, Kalorien, Training, Schlaf ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-
-          {/* Protein */}
-          <div style={{ ...cardSm, background: C.light, border: `1px solid ${C.border}` }}>
-            <p style={{ color: C.secondary, fontSize: 11, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Protein</p>
-            <p style={{ color: C.text, fontSize: 36, fontWeight: 600, lineHeight: 1, marginTop: 6, letterSpacing: '-1px' }}>{Math.round(protein)}</p>
-            <p style={{ color: C.secondary, fontSize: 12, marginTop: 2 }}>/ {macroT.protein}g</p>
-            <div style={{ height: 4, background: 'rgba(90,138,106,0.15)', borderRadius: 2, marginTop: 10, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${Math.min(100, macroT.protein > 0 ? (protein/macroT.protein)*100 : 0)}%`, background: C.primary, borderRadius: 2, transition: 'width 0.8s ease' }} />
-            </div>
-          </div>
-
-          {/* Kalorien */}
-          <button onClick={() => setActiveTab('food')} className="glass-press" style={{ ...cardSm, textAlign: 'left', width: '100%' }}>
-            <p style={{ color: C.secondary, fontSize: 11, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Übrig</p>
-            <p style={{ color: remain >= 0 ? C.text : C.warm, fontSize: 36, fontWeight: 600, lineHeight: 1, marginTop: 6, letterSpacing: '-1px' }}>
-              {remain >= 0 ? Math.round(remain) : `-${Math.abs(Math.round(remain))}`}
-            </p>
-            <p style={{ color: C.tertiary, fontSize: 12, marginTop: 2 }}>{Math.round(calories)} gegessen</p>
-            <div style={{ height: 4, background: remain >= 0 ? C.light : C.warmLight, borderRadius: 2, marginTop: 10, overflow: 'hidden' }}>
-              <div style={{ height: '100%', width: `${Math.min(100, adjustedTarget > 0 ? (calories/adjustedTarget)*100 : 0)}%`, background: remain >= 0 ? C.primary : C.warm, borderRadius: 2, transition: 'width 0.8s ease' }} />
-            </div>
-          </button>
-
-          {/* Training */}
-          <button onClick={() => setActiveTab('sport')} className="glass-press" style={{ ...cardSm, textAlign: 'left', width: '100%' }}>
-            <p style={{ color: C.secondary, fontSize: 11, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Training</p>
-            <p style={{ color: C.text, fontSize: 36, fontWeight: 600, lineHeight: 1, marginTop: 6, letterSpacing: '-1px' }}>{todayActs.length}</p>
-            <p style={{ color: C.secondary, fontSize: 12, marginTop: 2 }}>Einheiten heute</p>
-            {burned > 0 && <p style={{ color: C.primary, fontSize: 11, marginTop: 6 }}>{Math.round(burned)} kcal verbrannt</p>}
-          </button>
-
-          {/* Schlaf */}
-          <div style={cardSm}>
-            <p style={{ color: C.secondary, fontSize: 11, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Schlaf</p>
-            <p style={{ color: C.text, fontSize: 36, fontWeight: 600, lineHeight: 1, marginTop: 6, letterSpacing: '-1px' }}>
-              {whoopData?.sleepDuration ? `${whoopData.sleepDuration}h` : '—'}
-            </p>
-            <p style={{ color: C.secondary, fontSize: 12, marginTop: 2 }}>
-              {whoopData?.sleepQuality ? `${whoopData.sleepQuality}% Qualität` : 'kein Whoop'}
-            </p>
-          </div>
-        </div>
-
-        {/* ── Kalorienziel ── */}
-        <CalorieGoalCard />
-
-        {/* ── Wasser ── */}
-        <div style={card}>
-          <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
-            <div className="flex items-center gap-2">
-              <Droplets size={16} style={{ color: C.primary }} strokeWidth={1.5} />
-              <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Wasser</p>
-            </div>
-            <p style={{ color: C.text, fontSize: 14, fontWeight: 600 }}>
-              {water}<span style={{ color: C.tertiary, fontSize: 12, fontWeight: 400 }}> / {waterGoal()} ml</span>
-            </p>
-          </div>
-          <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden', marginBottom: 12 }}>
-            <div style={{ height: '100%', width: `${waterPct * 100}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
-          </div>
-          <div style={{ display: 'flex', gap: 8 }}>
-            {[150, 250, 500].map((ml) => (
-              <button key={ml} onClick={() => addWater(today, ml)} className="glass-press"
-                style={{ flex: 1, padding: '8px', borderRadius: 10, border: `1px solid ${C.border}`, background: C.bg, color: C.secondary, fontSize: 13, fontWeight: 500 }}>
-                +{ml}ml
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ── Schritte ── */}
-        <div style={card}>
-          <div className="flex items-center justify-between" style={{ marginBottom: 10 }}>
-            <div className="flex items-center gap-2">
-              <Footprints size={16} style={{ color: C.primary }} strokeWidth={1.5} />
-              <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Schritte</p>
-            </div>
-            <p style={{ color: steps >= 10000 ? C.primary : C.text, fontSize: 14, fontWeight: 600 }}>
-              {steps.toLocaleString('de')}
-              <span style={{ color: C.tertiary, fontSize: 12, fontWeight: 400 }}> / 10.000</span>
-            </p>
-          </div>
-          <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden', marginBottom: 12 }}>
-            <div style={{ height: '100%', width: `${Math.min(100, (steps/10000)*100)}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
-          </div>
-          {whoopSteps === null && <div style={{ display: 'flex', gap: 8 }}>
-            {[1000, 2000, 5000].map((s) => (
-              <button key={s} onClick={() => setStepsToday(Math.min(50000, stepsToday + s))} className="glass-press"
-                style={{ flex: 1, padding: '8px', borderRadius: 10, border: `1px solid ${C.border}`, background: C.bg, color: C.secondary, fontSize: 13, fontWeight: 500 }}>
-                +{(s/1000).toFixed(0)}k
-              </button>
-            ))}
-          </div>}
-        </div>
-
-        {/* ── Makros ── */}
-        <div style={{ ...card, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <p style={{ color: C.secondary, fontSize: 12, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Makros heute</p>
-          {[
-            { label: 'Eiweiß',        value: protein, max: macroT.protein, unit: 'g' },
-            { label: 'Kohlenhydrate', value: carbs,   max: macroT.carbs,   unit: 'g' },
-            { label: 'Fett',          value: fat,     max: macroT.fat,     unit: 'g' },
-          ].map(({ label, value, max, unit }) => {
-            const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
-            return (
-              <div key={label}>
-                <div className="flex justify-between" style={{ marginBottom: 4 }}>
-                  <span style={{ fontSize: 13, color: C.secondary }}>{label}</span>
-                  <span style={{ fontSize: 13, color: C.text, fontWeight: 500 }}>{Math.round(value)}{unit} <span style={{ color: C.tertiary, fontWeight: 400 }}>/ {max}{unit}</span></span>
-                </div>
-                <div style={{ height: 5, background: C.light, borderRadius: 3, overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${pct}%`, background: C.primary, borderRadius: 3, transition: 'width 0.7s ease' }} />
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {/* ── Energie-Plan ── */}
-        <EnergyPlanCard whoopData={whoopData} />
-
-        {/* ── Protein Tracker ── */}
-        <ProteinTrackerCard />
-
-        {/* ── Quick Actions ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <button onClick={() => setActiveTab('food')} className="glass-press"
-            style={{ ...cardSm, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', width: '100%' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Plus size={18} style={{ color: C.primary }} strokeWidth={1.5} />
-            </div>
-            <div>
-              <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Essen</p>
-              <p style={{ color: C.secondary, fontSize: 11 }}>Eintragen</p>
-            </div>
-          </button>
-          <button onClick={() => setActiveTab('sport')} className="glass-press"
-            style={{ ...cardSm, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', width: '100%' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <Zap size={18} style={{ color: C.primary }} strokeWidth={1.5} />
-            </div>
-            <div>
-              <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Sport</p>
-              <p style={{ color: C.secondary, fontSize: 11 }}>Aktivität</p>
-            </div>
-          </button>
-        </div>
-
-        {/* ── Streak + BMI ── */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {[
-            { label: 'Kcal-Streak', value: streak,      unit: 'Tage', warm: streak >= 3 },
-            { label: 'BMI',         value: bmi ?? '–',  unit: '',     warm: false },
-          ].map(({ label, value, unit, warm }) => (
-            <div key={label} style={{ ...cardSm, textAlign: 'center', background: warm ? C.warmLight : C.card, border: `1px solid ${warm ? C.warm + '44' : C.border}` }}>
-              <p style={{ color: warm ? C.warm : C.text, fontSize: 22, fontWeight: 600 }}>{value}</p>
-              {unit && <p style={{ color: warm ? C.warm : C.tertiary, fontSize: 10, marginTop: 1 }}>{unit}</p>}
-              <p style={{ color: C.secondary, fontSize: 10, marginTop: 2 }}>{label}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* ── Muskel-Regeneration ── */}
-        <MuscleTrackerCard activityLogs={activityLogs} />
-
-        {/* ── Körper Scan ── */}
-        <button onClick={() => setShowBodyScan(true)} className="glass-press w-full"
-          style={{ ...cardSm, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 20 }}>🏋️</div>
-          <div style={{ flex: 1 }}>
-            <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Körper Scan</p>
-            <p style={{ color: C.secondary, fontSize: 12 }}>KI schätzt Körperfett & Body Type</p>
-          </div>
-          <ChevronRight size={16} style={{ color: C.tertiary, flexShrink: 0 }} strokeWidth={1.5} />
+        <button onClick={() => setActiveTab('profile')} aria-label="Profil öffnen" className="glass-press flex items-center justify-center flex-shrink-0"
+          style={{ width: 44, height: 44, borderRadius: '50%', background: '#fff', border: `1px solid ${C.border}` }}>
+          <User size={19} style={{ color: C.primary }} strokeWidth={1.6} />
         </button>
+      </header>
 
-        {/* ── KI-Berater ── */}
-        <button onClick={() => setActiveTab('ai')} className="glass-press w-full"
-          style={{ ...cardSm, display: 'flex', alignItems: 'center', gap: 12, textAlign: 'left' }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 20 }}>🤖</div>
-          <div style={{ flex: 1 }}>
-            <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>KI-Ernährungsberater</p>
-            <p style={{ color: C.secondary, fontSize: 12 }}>Frag mich alles rund ums Essen</p>
-          </div>
-          <ChevronRight size={16} style={{ color: C.tertiary, flexShrink: 0 }} strokeWidth={1.5} />
-        </button>
+      <div style={{ padding: '0 16px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+
+        <DayBalance logs={todayFoods} budget={budget} burned={whoopToday?.dailyBurn ?? 0} eaten={eaten} macros={macros} onAdd={() => setActiveTab('food')} />
+
+        <WhoopCard data={whoopData} history={whoopHistory} lastSyncAt={whoopLastSync} syncError={whoopSyncError}
+          onConnect={() => setActiveTab('profile')} onDetails={() => setShowWhoopScreen(true)} />
 
         {/* ── Heute gegessen ── */}
-        {todayFoods.length > 0 && (
-          <div style={card}>
-            <div className="flex items-center justify-between" style={{ marginBottom: 12 }}>
-              <p style={{ color: C.secondary, fontSize: 12, fontWeight: 500, letterSpacing: '0.04em', textTransform: 'uppercase' }}>Heute gegessen</p>
-              <button onClick={() => setActiveTab('food')} style={{ color: C.primary, fontSize: 12, fontWeight: 500 }}>Alle</button>
+        <section className="glass" style={{ overflow: 'hidden' }}>
+          <div className="flex items-center justify-between" style={{ padding: '14px 18px 6px' }}>
+            <h2 style={{ color: C.text, fontSize: 16 }}>Heute gegessen</h2>
+            <button onClick={() => setActiveTab('food')} className="glass-press" style={{ color: C.primary, fontSize: 14, fontWeight: 550, padding: '6px 0' }}>
+              {todayFoods.length > 3 ? `Alle ${todayFoods.length}` : 'Öffnen'}
+            </button>
+          </div>
+          <div style={{ padding: '0 18px 14px' }}>
+            {todayFoods.length === 0 && <p style={{ color: C.secondary, fontSize: 14 }}>Trag deine erste Mahlzeit ein oder scanne sie.</p>}
+            {todayFoods.slice(-3).reverse().map((log) => (
+              <div key={log.id} className="flex items-baseline justify-between gap-3" style={{ padding: '7px 0' }}>
+                <span className="truncate" style={{ color: C.text, fontSize: 15 }}>{log.foodItem.name}</span>
+                <span className="flex-shrink-0" style={{ color: C.secondary, fontSize: 14 }}>
+                  {Math.round(log.macros?.protein ?? 0)} g P<span style={{ display: 'inline-block', minWidth: 86, textAlign: 'right', color: C.text, fontWeight: 550 }}>{de(Math.round(log.macros?.calories ?? 0))} kcal</span>
+                </span>
+              </div>
+            ))}
+          </div>
+          <ProteinHelpButton protein={Math.round(eaten.protein)} goal={proteinGoal} />
+        </section>
+
+        {/* ── Wasser ── */}
+        <section className="glass" style={{ padding: 18 }}>
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-2" style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>
+              <Droplets size={18} style={{ color: C.primary }} strokeWidth={1.6} /> Wasser
+            </span>
+            <span style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>
+              {de(water / 1000, 2)}<span style={{ color: C.tertiary, fontSize: 13, fontWeight: 400 }}> von {de(waterGoal() / 1000, 1)} l</span>
+            </span>
+          </div>
+          <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden', margin: '14px 0' }}>
+            <div style={{ height: '100%', width: `${Math.min(100, water / waterGoal() * 100)}%`, background: C.primary, borderRadius: 3, transition: 'width 0.5s ease' }} />
+          </div>
+          <div className="flex gap-2">
+            {[150, 250, 500].map((ml) => (
+              <button key={ml} onClick={() => addWater(today, ml)} className="glass-press flex-1"
+                style={{ minHeight: 44, borderRadius: 12, background: C.bg, color: C.text, fontSize: 14, fontWeight: 550 }}>
+                +{ml} ml
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Schritte, nur ohne Whoop ── */}
+        {whoopSteps === null && (
+          <section className="glass" style={{ padding: 18 }}>
+            <div className="flex items-center justify-between" style={{ marginBottom: 14 }}>
+              <span className="flex items-center gap-2" style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>
+                <Footprints size={18} style={{ color: C.primary }} strokeWidth={1.6} /> Schritte
+              </span>
+              <span style={{ color: C.text, fontSize: 16, fontWeight: 600 }}>{de(stepsToday)}<span style={{ color: C.tertiary, fontSize: 13, fontWeight: 400 }}> von 10.000</span></span>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {todayFoods.slice(-3).map((log) => (
-                <div key={log.id} className="flex items-center justify-between">
-                  <div style={{ minWidth: 0 }}>
-                    <p style={{ color: C.text, fontSize: 13, fontWeight: 500 }} className="truncate">{log.foodItem.name}</p>
-                    <p style={{ color: C.tertiary, fontSize: 11 }}>{log.amount}g</p>
-                  </div>
-                  <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: 12 }}>
-                    <p style={{ color: C.text, fontSize: 13, fontWeight: 500 }}>{Math.round(log.macros?.calories ?? 0)} kcal</p>
-                    <p style={{ color: C.primary, fontSize: 11 }}>{Math.round(log.macros?.protein ?? 0)}g P</p>
-                  </div>
-                </div>
+            <div className="flex gap-2">
+              {[1000, 2000, 5000].map((s) => (
+                <button key={s} onClick={() => setStepsToday(Math.min(50000, stepsToday + s))} className="glass-press flex-1"
+                  style={{ minHeight: 44, borderRadius: 12, background: C.bg, color: C.text, fontSize: 14, fontWeight: 550 }}>
+                  +{de(s)}
+                </button>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* ── Cheat Day ── */}
-        <div style={{ ...card, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
-          <div style={{ width: 40, height: 40, borderRadius: 12, background: C.light, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, fontSize: 20 }}>🍕</div>
-          <div style={{ flex: 1 }}>
-            <p style={{ color: C.text, fontSize: 14, fontWeight: 500 }}>Cheat Day</p>
-            <p style={{ color: C.secondary, fontSize: 12 }}>{isCheatDay ? 'Heute aktiv' : 'Nicht aktiv'}</p>
-          </div>
-          <button onClick={() => isCheatDay ? removeCheatDay(today) : addCheatDay({ date: today })}
-            className="glass-press"
-            style={{ padding: '8px 14px', borderRadius: 10, fontSize: 12, fontWeight: 500, background: isCheatDay ? C.warmLight : C.bg, border: `1px solid ${isCheatDay ? C.warm + '55' : C.border}`, color: isCheatDay ? C.warm : C.secondary }}>
-            {isCheatDay ? 'Deaktivieren' : 'Aktivieren'}
+        {/* ── Ziele und Seltenes ── */}
+        <section className="glass row-group" style={{ overflow: 'hidden' }}>
+          <Row icon={<Target size={20} strokeWidth={1.6} style={rowIcon} />} title="Meine Ziele"
+            detail={`${goalText}, ${de(adjustedTarget)} kcal und ${proteinGoal} g Protein`}>
+            <CalorieGoalSettings />
+          </Row>
+          <Row icon={<Zap size={20} strokeWidth={1.6} style={rowIcon} />} title="Energieplan"
+            detail={energy >= 67 ? 'Hochleistungstag' : energy < 34 ? 'Erholungstag' : 'Normaler Tag'}>
+            <EnergyPlan whoopData={whoopData} />
+          </Row>
+          <MuscleRow activityLogs={activityLogs} />
+          <button onClick={() => setActiveTab('stats')} className="glass-press w-full flex items-center gap-3 text-left" style={{ padding: '14px 18px', minHeight: 60 }}>
+            <Flame size={20} strokeWidth={1.6} style={rowIcon} />
+            <span className="flex-1 block" style={{ minWidth: 0 }}>
+              <span className="block" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>Statistik</span>
+              <span className="block" style={{ color: C.secondary, fontSize: 13 }}>{streak} {streak === 1 ? 'Tag' : 'Tage'} im Ziel{bmi ? `, BMI ${de(bmi, 1)}` : ''}</span>
+            </span>
+            <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
           </button>
-        </div>
-
+          <button onClick={() => setActiveTab('friends')} className="glass-press w-full flex items-center gap-3 text-left" style={{ padding: '14px 18px', minHeight: 60 }}>
+            <Users size={20} strokeWidth={1.6} style={rowIcon} />
+            <span className="flex-1 block" style={{ minWidth: 0 }}>
+              <span className="block" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>Gruppen</span>
+              <span className="block" style={{ color: C.secondary, fontSize: 13 }}>Challenges mit Freunden</span>
+            </span>
+            <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
+          </button>
+          <button onClick={() => setShowBodyScan(true)} className="glass-press w-full flex items-center gap-3 text-left" style={{ padding: '14px 18px', minHeight: 60 }}>
+            <ScanLine size={20} strokeWidth={1.6} style={rowIcon} />
+            <span className="flex-1 block" style={{ minWidth: 0 }}>
+              <span className="block" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>Körper Scan</span>
+              <span className="block" style={{ color: C.secondary, fontSize: 13 }}>KI schätzt Körperfett und Körpertyp</span>
+            </span>
+            <ChevronRight size={17} style={{ color: C.tertiary, flexShrink: 0 }} />
+          </button>
+          <div className="flex items-center gap-3" style={{ padding: '12px 18px', minHeight: 60 }}>
+            <Pizza size={20} strokeWidth={1.6} style={rowIcon} />
+            <span className="flex-1" style={{ color: C.text, fontSize: 15, fontWeight: 550 }}>Cheat Day</span>
+            <button onClick={() => isCheatDay ? removeCheatDay(today) : addCheatDay({ date: today })} aria-pressed={isCheatDay} className="glass-press flex items-center gap-1.5"
+              style={{ minHeight: 40, padding: '0 14px', borderRadius: 12, fontSize: 14, fontWeight: 550, background: isCheatDay ? C.warmLight : C.bg, color: isCheatDay ? '#6b5c92' : C.text }}>
+              {isCheatDay ? <Minus size={15} /> : <Plus size={15} />}{isCheatDay ? 'Beenden' : 'Starten'}
+            </button>
+          </div>
+        </section>
       </div>
 
-      {/* Body Scan overlay */}
       {showBodyScan && (
         <Suspense fallback={null}>
           <BodyScanScreen onClose={() => setShowBodyScan(false)} />

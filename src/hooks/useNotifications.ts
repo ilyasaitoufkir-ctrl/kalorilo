@@ -33,10 +33,9 @@ function buildSmartNotification(
 
   const calories   = Math.round(foods.reduce((s, f) => s + (f.macros?.calories ?? 0), 0))
   const protein    = Math.round(foods.reduce((s, f) => s + (f.macros?.protein  ?? 0), 0))
-  const wt         = Number(profile.weight) || 75
   const target     = s.getDailyCalorieTarget()
   const wGoal      = 2500
-  const protGoal   = Math.round(wt * 2)
+  const protGoal   = s.getProteinTarget()
   const remaining  = target - calories
   const wLeft      = wGoal - water
   const protLeft   = protGoal - protein
@@ -137,8 +136,6 @@ const SCHEDULE: Array<[number, number]> = [
   [14, 0], [16, 0], [19, 0], [21, 30], [22, 0], [22, 30],
 ]
 
-const PROTEIN_GOAL = 170
-
 const PROTEIN_SCHEDULE: Array<[number, number]> = [
   [7, 30], [10, 0], [12, 0], [14, 0], [17, 0], [19, 0], [20, 30], [22, 0],
 ]
@@ -153,6 +150,7 @@ function buildProteinNotification(
       .filter((l) => l.date === today)
       .reduce((s, f) => s + (f.macros?.protein ?? 0), 0)
   )
+  const PROTEIN_GOAL = useStore.getState().getProteinTarget()
   const remaining = Math.max(0, PROTEIN_GOAL - protein)
   const key = `${hour}:${minute}`
 
@@ -162,27 +160,27 @@ function buildProteinNotification(
         return { title: '🌅 Protein-Start!', body: `Heute Ziel: ${PROTEIN_GOAL}g Protein. Empfehlung: 4 Eier + 200g Skyr = 55g 💪`, tag: 'protein-730' }
       return null
     case '10:0':
-      if (protein < 30)
+      if (protein < PROTEIN_GOAL * 0.18)
         return { title: '⚡ Protein-Check 10h', body: `Erst ${protein}g! Noch ${remaining}g fehlen. Jetzt: 250g Magerquark = 28g`, tag: 'protein-10' }
       return null
     case '12:0':
-      if (protein < 50)
+      if (protein < PROTEIN_GOAL * 0.29)
         return { title: '🍗 Mittagszeit!', body: `Erst ${protein}g Protein. Noch ${remaining}g! Jetzt 250g Hähnchenbrust = 55g!`, tag: 'protein-12' }
       return null
     case '14:0':
-      if (protein < 85)
+      if (protein < PROTEIN_GOAL * 0.5)
         return { title: '⏰ Halbzeit Protein!', body: `Erst ${protein}g von ${PROTEIN_GOAL}g. Noch ${remaining}g – jetzt nachlegen!`, tag: 'protein-14' }
       return null
     case '17:0':
-      if (protein < 120)
+      if (protein < PROTEIN_GOAL * 0.71)
         return { title: '🚨 Protein-Alarm!', body: `Noch ${remaining}g bis 22 Uhr! Proteinshake oder 200g Thunfisch. Jetzt! 💪`, tag: 'protein-17' }
       return null
     case '19:0':
-      if (protein < 140)
+      if (protein < PROTEIN_GOAL * 0.82)
         return { title: '🍽️ Abendessen – Protein', body: `Noch ${remaining}g Protein. Empfehlung: 200g Lachs + 250g Magerquark!`, tag: 'protein-19' }
       return null
     case '20:30':
-      if (protein < 155)
+      if (protein < PROTEIN_GOAL * 0.91)
         return { title: '⚠️ Letzte Chance!', body: `Noch ${remaining}g Protein! Magerquark, Shake oder Hüttenkäse – jetzt!`, tag: 'protein-2030' }
       return null
     case '22:0':
@@ -271,6 +269,7 @@ export function useNotifications() {
         .reduce((s, f) => s + (f.macros?.protein ?? 0), 0)
     )
     if (protein === 0) return
+    const PROTEIN_GOAL = useStore.getState().getProteinTarget()
     const remaining = Math.max(0, PROTEIN_GOAL - protein)
     if (remaining > 100)
       notify('✅ Mahlzeit getrackt!', `Noch ${remaining}g Protein heute. Nächste Mahlzeit in 2–3h einplanen!`, 'after-meal')

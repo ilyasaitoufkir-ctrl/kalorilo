@@ -72,7 +72,7 @@ export default function FridgeScan() {
   return (
     <div className="pb-24 animate-fade-in">
       <div className="gradient-blue px-4 pt-12 pb-6 safe-top">
-        <h1 className="text-white text-2xl font-bold">🧊 Kühlschrank-Scan</h1>
+        <h1 className="text-white text-2xl font-bold">Kühlschrank-Scan</h1>
         <p className="text-blue-100 text-sm mt-1">KI erkennt deine Zutaten & schlägt Rezepte vor</p>
       </div>
 
@@ -101,7 +101,7 @@ export default function FridgeScan() {
               )}
             </button>
             {!apiKeys.anthropic && (
-              <p className="text-center text-xs text-red-500 mt-3">⚠️ Anthropic API Key fehlt</p>
+              <p className="text-center text-xs text-red-500 mt-3">Anthropic API Key fehlt</p>
             )}
           </div>
         )}
@@ -114,7 +114,7 @@ export default function FridgeScan() {
               </div>
             )}
             <div className="card p-4 mb-4">
-              <h3 className="font-semibold text-gray-800 mb-3">🔍 Erkannte Zutaten ({ingredients.length})</h3>
+              <h3 className="font-semibold text-gray-800 mb-3">Erkannte Zutaten ({ingredients.length})</h3>
               <div className="flex flex-wrap gap-2">
                 {ingredients.map((ing, i) => (
                   <span key={i} className="bg-blue-50 text-blue-700 text-sm px-3 py-1 rounded-full">{ing}</span>
@@ -156,7 +156,7 @@ export default function FridgeScan() {
             <div className="flex items-center gap-2 mb-4">
               {resultType === 'recipe' ? <ChefHat size={20} className="text-orange-500" /> : <ShoppingCart size={20} className="text-green-500" />}
               <h3 className="font-semibold text-gray-800">
-                {resultType === 'recipe' ? '🍳 Rezeptvorschläge' : '🛒 Einkaufsliste'}
+                {resultType === 'recipe' ? 'Rezeptvorschläge' : 'Einkaufsliste'}
               </h3>
             </div>
             <div className="card p-4 bg-gray-50">

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { Plus, Copy, X, ChevronRight, LogOut, UserPlus, Check, Loader } from 'lucide-react'
+import { Plus, Copy, X, ChevronRight, LogOut, UserPlus, Check, Loader, Settings, TriangleAlert, Trophy, Users } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { isFirebaseReady, tryInitFromConfig } from '../lib/firebase'
 import { useGroup, createGroup, joinGroup, leaveGroup, syncProgress, getGroupInfo } from '../hooks/useGroup'
@@ -29,10 +29,10 @@ function getChallengeValue(member: any, challenge: any): string {
   const t = member.today
   if (!t) return '–'
   switch (challenge.metric) {
-    case 'goalMet':      return t.goalMet ? '✓ Ziel erreicht' : `${t.calories} kcal`
-    case 'steps':        return `${t.steps.toLocaleString()} 👟`
+    case 'goalMet':      return t.goalMet ? 'Ziel erreicht' : `${t.calories} kcal`
+    case 'steps':        return `${t.steps.toLocaleString()}`
     case 'water':        return `${t.water} ml`
-    case 'streak':       return `${t.streak} Tage 🔥`
+    case 'streak':       return `${t.streak} Tage`
     case 'activityMinutes': return `${t.activityMinutes} Min`
     case 'calories':     return `${t.calories} kcal`
     default: return '–'
@@ -50,26 +50,26 @@ function MemberCard({ member, challenge, rank, isMe, calTarget }: { member: any;
       <div className="flex items-center gap-3 mb-3">
         <div className="text-2xl">{rankEmoji}</div>
         <div className="w-10 h-10 rounded-2xl flex items-center justify-center text-xl"
-          style={{ background: 'rgba(125,184,138,0.07)' }}>
+          style={{ background: 'rgba(90,138,106,0.07)' }}>
           {member.avatar}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5">
             <p className="text-sm font-black truncate" style={{ color: 'var(--text-1)' }}>{member.name}</p>
-            {isMe && <span className="text-[10px] bg-blue-500 text-white px-1.5 py-0.5 rounded-full font-bold">Du</span>}
+            {isMe && <span className="text-[10px] bg-[#5a8a6a] text-white px-1.5 py-0.5 rounded-full font-bold">Du</span>}
           </div>
           <p className="text-xs font-semibold" style={{ color: challenge.color }}>{val}</p>
         </div>
         <div className="text-right">
-          <p className="text-lg font-black" style={{ color: pct >= 100 ? '#10b981' : 'var(--text-1)' }}>
+          <p className="text-lg font-black" style={{ color: pct >= 100 ? '#5a8a6a' : 'var(--text-1)' }}>
             {pct >= 100 ? '✅' : `${pct}%`}
           </p>
         </div>
       </div>
-      <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(125,184,138,0.07)' }}>
+      <div className="h-2.5 rounded-full overflow-hidden" style={{ background: 'rgba(90,138,106,0.07)' }}>
         <div
           className="h-full rounded-full transition-all duration-700"
-          style={{ width: `${pct}%`, background: pct >= 100 ? '#10b981' : challenge.color }}
+          style={{ width: `${pct}%`, background: pct >= 100 ? '#5a8a6a' : challenge.color }}
         />
       </div>
     </div>
@@ -91,7 +91,7 @@ function CreateSheet({ userId, userName, userAvatar, onCreated, onClose }: {
     setLoading(true)
     try {
       const id = await createGroup(name.trim(), challenge, userId, userName, userAvatar)
-      toast.success(`Gruppe "${name}" erstellt! 🎉`)
+      toast.success(`Gruppe "${name}" erstellt!`)
       onCreated(id)
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Fehler', { duration: 5000 }) }
     setLoading(false)
@@ -100,7 +100,7 @@ function CreateSheet({ userId, userName, userAvatar, onCreated, onClose }: {
   return (
     <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0" />
-      <div className="relative w-full max-w-[430px] mx-auto rounded-t-[32px] max-h-[92dvh] overflow-y-auto flex flex-col anim-up"
+      <div className="relative w-full max-w-[480px] mx-auto rounded-t-[32px] max-h-[92dvh] overflow-y-auto flex flex-col anim-up"
         style={{ background: 'var(--bg)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-center pt-3 pb-1 flex-shrink-0"><div className="sheet-handle" /></div>
         <div className="flex items-center justify-between px-5 py-4">
@@ -112,7 +112,7 @@ function CreateSheet({ userId, userName, userAvatar, onCreated, onClose }: {
           {step === 'name' && (
             <>
               <div>
-                <label className="text-xs font-bold uppercase tracking-wider mb-2 block" style={{ color: 'var(--text-3)' }}>Gruppenname</label>
+                <label className="text-xs font-bold mb-2 block" style={{ color: 'var(--text-3)' }}>Gruppenname</label>
                 <input
                   autoFocus value={name} onChange={(e) => setName(e.target.value)}
                   className="w-full rounded-2xl px-4 py-4 text-base font-bold outline-none glass"
@@ -122,15 +122,15 @@ function CreateSheet({ userId, userName, userAvatar, onCreated, onClose }: {
                 />
               </div>
               <button onClick={() => name.trim() && setStep('challenge')} disabled={!name.trim()}
-                className="w-full py-4 bg-blue-500 rounded-3xl text-white font-black disabled:opacity-40">
-                Weiter → Challenge wählen
+                className="w-full py-4 bg-[#5a8a6a] rounded-3xl text-white font-black disabled:opacity-40">
+                Weiter Challenge wählen
               </button>
             </>
           )}
 
           {step === 'challenge' && (
             <>
-              <button onClick={() => setStep('name')} className="text-blue-500 text-sm font-semibold">← Zurück</button>
+              <button onClick={() => setStep('name')} className="text-[#5a8a6a] text-sm font-semibold">← Zurück</button>
               <p className="text-sm font-bold" style={{ color: 'var(--text-1)' }}>Welche Challenge?</p>
               <div className="space-y-2">
                 {CHALLENGES.map((ch) => (
@@ -148,8 +148,8 @@ function CreateSheet({ userId, userName, userAvatar, onCreated, onClose }: {
                 ))}
               </div>
               <button onClick={create} disabled={!challenge || loading}
-                className="w-full py-4 bg-blue-500 rounded-3xl text-white font-black disabled:opacity-40 flex items-center justify-center gap-2">
-                {loading ? <><Loader size={16} className="animate-spin" />Erstelle…</> : '🎉 Gruppe erstellen'}
+                className="w-full py-4 bg-[#5a8a6a] rounded-3xl text-white font-black disabled:opacity-40 flex items-center justify-center gap-2">
+                {loading ? <><Loader size={16} className="animate-spin" />Erstelle…</> : 'Gruppe erstellen'}
               </button>
             </>
           )}
@@ -184,7 +184,7 @@ function JoinSheet({ userId, userName, userAvatar, onJoined, onClose }: {
     setJoining(true)
     try {
       await joinGroup(code.trim().toUpperCase(), userId, userName, userAvatar)
-      toast.success('Gruppe beigetreten! 🎉')
+      toast.success('Gruppe beigetreten!')
       onJoined(code.trim().toUpperCase())
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Fehler', { duration: 5000 }) }
     setJoining(false)
@@ -195,7 +195,7 @@ function JoinSheet({ userId, userName, userAvatar, onJoined, onClose }: {
   return (
     <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0" />
-      <div className="relative w-full max-w-[430px] mx-auto rounded-t-[32px] anim-up"
+      <div className="relative w-full max-w-[480px] mx-auto rounded-t-[32px] anim-up"
         style={{ background: 'var(--bg)' }} onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-center pt-3 pb-1"><div className="sheet-handle" /></div>
         <div className="flex items-center justify-between px-5 py-4">
@@ -214,7 +214,7 @@ function JoinSheet({ userId, userName, userAvatar, onJoined, onClose }: {
               maxLength={8}
             />
             <button onClick={checkCode} disabled={code.length < 4 || checking}
-              className="px-4 py-3 bg-blue-500 rounded-2xl text-white font-bold text-sm disabled:opacity-40">
+              className="px-4 py-3 bg-[#5a8a6a] rounded-2xl text-white font-bold text-sm disabled:opacity-40">
               {checking ? <Loader size={16} className="animate-spin" /> : 'Suchen'}
             </button>
           </div>
@@ -229,8 +229,8 @@ function JoinSheet({ userId, userName, userAvatar, onJoined, onClose }: {
                 </div>
               </div>
               <button onClick={join} disabled={joining}
-                className="w-full py-3 bg-green-500 rounded-2xl text-white font-black flex items-center justify-center gap-2">
-                {joining ? <><Loader size={14} className="animate-spin" />Beitrete…</> : '✅ Beitreten'}
+                className="w-full py-3 bg-[#5a8a6a] rounded-2xl text-white font-black flex items-center justify-center gap-2">
+                {joining ? <><Loader size={14} className="animate-spin" />Beitrete…</> : 'Beitreten'}
               </button>
             </div>
           )}
@@ -250,7 +250,7 @@ function GroupDetail({ groupId, userId, calTarget, onBack }: {
 
   const copyInvite = () => {
     navigator.clipboard.writeText(inviteUrl)
-      .then(() => toast.success('Einladungslink kopiert! 📋'))
+      .then(() => toast.success('Einladungslink kopiert!'))
       .catch(() => {
         // Fallback: show code
         toast.success(`Gruppencode: ${groupId}`)
@@ -266,7 +266,7 @@ function GroupDetail({ groupId, userId, calTarget, onBack }: {
   if (loading) return (
     <div className="flex-1 flex items-center justify-center">
       <div className="text-center">
-        <Loader size={28} className="animate-spin text-blue-500 mx-auto mb-2" />
+        <Loader size={28} className="animate-spin text-[#5a8a6a] mx-auto mb-2" />
         <p className="text-sm" style={{ color: 'var(--text-3)' }}>Lade Gruppe…</p>
       </div>
     </div>
@@ -275,9 +275,9 @@ function GroupDetail({ groupId, userId, calTarget, onBack }: {
   if (error) return (
     <div className="flex-1 flex items-center justify-center px-6 text-center">
       <div>
-        <p className="text-4xl mb-3">⚠️</p>
+        <p className="text-4xl mb-3"><TriangleAlert size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
         <p className="text-sm font-bold" style={{ color: 'var(--text-1)' }}>{error}</p>
-        <button onClick={onBack} className="mt-4 px-6 py-2 bg-blue-500 rounded-2xl text-white text-sm font-bold">Zurück</button>
+        <button onClick={onBack} className="mt-4 px-6 py-2 bg-[#5a8a6a] rounded-2xl text-white text-sm font-bold">Zurück</button>
       </div>
     </div>
   )
@@ -288,7 +288,7 @@ function GroupDetail({ groupId, userId, calTarget, onBack }: {
     <div className="flex-1 overflow-y-auto pb-nav">
       {/* Header */}
       <div className="px-5 pt-5 pb-4">
-        <button onClick={onBack} className="text-blue-500 font-semibold text-sm mb-4 flex items-center gap-1">
+        <button onClick={onBack} className="text-[#5a8a6a] font-semibold text-sm mb-4 flex items-center gap-1">
           ← Alle Gruppen
         </button>
 
@@ -311,23 +311,23 @@ function GroupDetail({ groupId, userId, calTarget, onBack }: {
         {/* Action buttons */}
         <div className="flex gap-2 mb-5">
           <button onClick={copyInvite}
-            className="flex-1 flex items-center justify-center gap-2 py-3 bg-blue-500 rounded-2xl text-white font-bold text-sm">
+            className="flex-1 flex items-center justify-center gap-2 py-3 bg-[#5a8a6a] rounded-2xl text-white font-bold text-sm">
             <Copy size={15} />Einladungslink teilen
           </button>
           <button onClick={handleLeave}
-            className="w-12 h-12 card flex items-center justify-center" style={{ color: '#ef4444' }}>
+            className="w-12 h-12 card flex items-center justify-center" style={{ color: '#b5655a' }}>
             <LogOut size={17} />
           </button>
         </div>
 
         {/* Members ranking */}
-        <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--text-3)' }}>
-          🏆 Rangliste heute
+        <p className="text-xs font-bold mb-3" style={{ color: 'var(--text-3)' }}>
+          Rangliste heute
         </p>
         <div className="space-y-2">
           {members.length === 0 ? (
             <div className="glassp-6 text-center">
-              <p className="text-3xl mb-2">👥</p>
+              <p className="text-3xl mb-2"><Users size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
               <p className="text-sm" style={{ color: 'var(--text-3)' }}>Noch keine Mitglieder.<br />Teile den Link!</p>
             </div>
           ) : (
@@ -345,9 +345,9 @@ function GroupDetail({ groupId, userId, calTarget, onBack }: {
         </div>
 
         {/* Invite hint */}
-        <div className="mt-4 rounded-2xl p-3" style={{ background: 'rgba(125,184,138,0.07)' }}>
+        <div className="mt-4 rounded-2xl p-3" style={{ background: 'rgba(90,138,106,0.07)' }}>
           <p className="text-xs" style={{ color: 'var(--text-3)' }}>
-            💡 Dein Fortschritt wird automatisch aus deinen heutigen Einträgen synchronisiert.
+            Dein Fortschritt wird automatisch aus deinen heutigen Einträgen synchronisiert.
           </p>
         </div>
       </div>
@@ -421,8 +421,8 @@ export default function Friends() {
   if (selectedGroup) {
     return (
       <div className="flex flex-col h-dvh pb-nav" style={{ background: 'var(--bg)' }}>
-        <div className="px-5 pt-safe pb-4 flex-shrink-0" style={{ background: 'var(--grad-blue)' }}>
-          <h1 className="text-white text-2xl font-black">👥 Gruppen</h1>
+        <div className="px-5 pt-safe pb-4 flex-shrink-0" style={{ background: 'var(--primary)' }}>
+          <h1 className="text-white text-2xl font-black">Gruppen</h1>
         </div>
         <GroupDetail
           groupId={selectedGroup}
@@ -437,20 +437,20 @@ export default function Friends() {
   return (
     <div className="h-dvh overflow-y-auto overflow-x-hidden pb-nav anim-fade" style={{ background: 'var(--bg)' }}>
       {/* Header */}
-      <div className="px-5 pt-safe pb-5 relative overflow-hidden" style={{ background: 'var(--grad-blue)' }}>
+      <div className="px-5 pt-safe pb-5 relative overflow-hidden" style={{ background: 'var(--deep)' }}>
         <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-white/5" />
-        <h1 className="text-white text-2xl font-black mb-1">👥 Gruppen & Challenges</h1>
-        <p className="text-blue-200 text-sm">Trainiere mit Freunden – gemeinsam mehr erreichen</p>
+        <h1 className="text-white text-2xl font-black mb-1">Gruppen & Challenges</h1>
+        <p className="text-white/80 text-sm">Trainiere mit Freunden – gemeinsam mehr erreichen</p>
       </div>
 
       <div className="px-4 pt-4">
         {/* Tab bar */}
-        <div className="flex gap-1.5 p-1 rounded-2xl mb-4" style={{ background: 'rgba(125,184,138,0.07)' }}>
+        <div className="flex gap-1.5 p-1 rounded-2xl mb-4" style={{ background: 'rgba(90,138,106,0.07)' }}>
           {(['groups', 'setup'] as const).map((t) => (
             <button key={t} onClick={() => setActiveTab(t)}
-              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === t ? 'bg-blue-500 text-white' : ''}`}
+              className={`flex-1 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === t ? 'bg-[#5a8a6a] text-white' : ''}`}
               style={activeTab !== t ? { color: 'var(--text-3)' } : {}}>
-              {{ groups: '🏆 Meine Gruppen', setup: '⚙️ Firebase Setup' }[t]}
+              {{ groups: 'Meine Gruppen', setup: 'Firebase Setup' }[t]}
             </button>
           ))}
         </div>
@@ -461,15 +461,15 @@ export default function Friends() {
             {!firebaseReady && (
               <div className="glassp-4">
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="text-3xl">⚙️</span>
+                  <span className="text-3xl"><Settings size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span>
                   <div>
                     <p className="font-black text-sm" style={{ color: 'var(--text-1)' }}>Firebase einrichten</p>
                     <p className="text-xs" style={{ color: 'var(--text-3)' }}>Für Gruppen-Features benötigt</p>
                   </div>
                 </div>
                 <button onClick={() => setActiveTab('setup')}
-                  className="w-full py-3 bg-orange-500 rounded-2xl text-white font-bold text-sm">
-                  Jetzt einrichten →
+                  className="w-full py-3 bg-[#5a8a6a] rounded-2xl text-white font-bold text-sm">
+                  Jetzt einrichten
                 </button>
               </div>
             )}
@@ -478,7 +478,7 @@ export default function Friends() {
             <div className="grid grid-cols-2 gap-3">
               <button onClick={() => firebaseReady ? setShowCreate(true) : setActiveTab('setup')}
                 className="glassglass-press p-4 flex flex-col items-center gap-2">
-                <div className="w-12 h-12 bg-blue-500 rounded-2xl flex items-center justify-center">
+                <div className="w-12 h-12 bg-[#5a8a6a] rounded-2xl flex items-center justify-center">
                   <Plus size={22} className="text-white" />
                 </div>
                 <p className="text-sm font-black" style={{ color: 'var(--text-1)' }}>Gruppe erstellen</p>
@@ -486,7 +486,7 @@ export default function Friends() {
               </button>
               <button onClick={() => firebaseReady ? setShowJoin(true) : setActiveTab('setup')}
                 className="glassglass-press p-4 flex flex-col items-center gap-2">
-                <div className="w-12 h-12 bg-green-500 rounded-2xl flex items-center justify-center">
+                <div className="w-12 h-12 bg-[#5a8a6a] rounded-2xl flex items-center justify-center">
                   <UserPlus size={22} className="text-white" />
                 </div>
                 <p className="text-sm font-black" style={{ color: 'var(--text-1)' }}>Beitreten</p>
@@ -497,7 +497,7 @@ export default function Friends() {
             {/* My groups */}
             {groupIds.length > 0 ? (
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-3)' }}>Meine Gruppen</p>
+                <p className="text-xs font-bold mb-2" style={{ color: 'var(--text-3)' }}>Meine Gruppen</p>
                 <div className="space-y-2">
                   {groupIds.map((gid) => (
                     <GroupRow key={gid} groupId={gid} onSelect={() => setSelectedGroup(gid)} />
@@ -506,7 +506,7 @@ export default function Friends() {
               </div>
             ) : (
               <div className="glassp-8 text-center">
-                <p className="text-4xl mb-3">🏆</p>
+                <p className="text-4xl mb-3"><Trophy size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
                 <p className="font-black text-sm mb-1" style={{ color: 'var(--text-1)' }}>Noch keine Gruppen</p>
                 <p className="text-xs" style={{ color: 'var(--text-3)' }}>
                   Erstelle eine Gruppe und lade deine Freunde ein!
@@ -516,7 +516,7 @@ export default function Friends() {
 
             {/* Challenge preview */}
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider mb-2" style={{ color: 'var(--text-3)' }}>Verfügbare Challenges</p>
+              <p className="text-xs font-bold mb-2" style={{ color: 'var(--text-3)' }}>Verfügbare Challenges</p>
               <div className="space-y-2">
                 {CHALLENGES.map((ch) => (
                   <div key={ch.id} className="glassp-3 flex items-center gap-3">
@@ -607,7 +607,7 @@ function FirebaseSetup({ onConfigured }: { onConfigured: () => void }) {
     try {
       tryInitFromConfig(form)
       setFirebaseConfig(form)
-      toast.success('Firebase konfiguriert! ✅')
+      toast.success('Firebase konfiguriert!')
       onConfigured()
     } catch (e) { toast.error(e instanceof Error ? e.message : 'Fehler') }
     setSaving(false)
@@ -617,19 +617,19 @@ function FirebaseSetup({ onConfigured }: { onConfigured: () => void }) {
     <div className="space-y-4">
       {/* Instructions */}
       <div className="glassp-4">
-        <p className="text-sm font-black mb-3" style={{ color: 'var(--text-1)' }}>🔥 Firebase Einrichtung (kostenlos)</p>
+        <p className="text-sm font-black mb-3" style={{ color: 'var(--text-1)' }}>Firebase Einrichtung (kostenlos)</p>
         <ol className="space-y-2 text-sm" style={{ color: 'var(--text2)' }}>
-          <li className="flex gap-2"><span className="font-black text-blue-500">1.</span><span>Gehe zu <strong>console.firebase.google.com</strong></span></li>
-          <li className="flex gap-2"><span className="font-black text-blue-500">2.</span><span>Neues Projekt „kalorilo" erstellen</span></li>
-          <li className="flex gap-2"><span className="font-black text-blue-500">3.</span><span>Web-App hinzufügen (</span><span className="font-mono text-xs bg-slate-100 px-1 rounded">&lt;/&gt;</span><span>)</span></li>
-          <li className="flex gap-2"><span className="font-black text-blue-500">4.</span><span><strong>Firestore Database</strong> aktivieren → Testmodus</span></li>
-          <li className="flex gap-2"><span className="font-black text-blue-500">5.</span><span>Firebase-Konfiguration unten einfügen</span></li>
+          <li className="flex gap-2"><span className="font-black text-[#5a8a6a]">1.</span><span>Gehe zu <strong>console.firebase.google.com</strong></span></li>
+          <li className="flex gap-2"><span className="font-black text-[#5a8a6a]">2.</span><span>Neues Projekt „kalorilo" erstellen</span></li>
+          <li className="flex gap-2"><span className="font-black text-[#5a8a6a]">3.</span><span>Web-App hinzufügen (</span><span className="font-mono text-xs bg-slate-100 px-1 rounded">&lt;/&gt;</span><span>)</span></li>
+          <li className="flex gap-2"><span className="font-black text-[#5a8a6a]">4.</span><span><strong>Firestore Database</strong> aktivieren Testmodus</span></li>
+          <li className="flex gap-2"><span className="font-black text-[#5a8a6a]">5.</span><span>Firebase-Konfiguration unten einfügen</span></li>
         </ol>
       </div>
 
       {/* Config form */}
       <div className="glassp-4 space-y-3">
-        <p className="text-xs font-bold uppercase tracking-wider" style={{ color: 'var(--text-3)' }}>Firebase Konfiguration</p>
+        <p className="text-xs font-bold" style={{ color: 'var(--text-3)' }}>Firebase Konfiguration</p>
         {[
           { key: 'apiKey', label: 'API Key *', placeholder: 'AIza...' },
           { key: 'projectId', label: 'Project ID *', placeholder: 'kalorilo-12345' },
@@ -653,8 +653,8 @@ function FirebaseSetup({ onConfigured }: { onConfigured: () => void }) {
       </div>
 
       <button onClick={save} disabled={!form.apiKey || !form.projectId || saving}
-        className="w-full py-4 bg-orange-500 rounded-3xl text-white font-black disabled:opacity-40 flex items-center justify-center gap-2">
-        {saving ? <><Loader size={16} className="animate-spin" />Verbinde…</> : '🔥 Firebase verbinden'}
+        className="w-full py-4 bg-[#5a8a6a] rounded-3xl text-white font-black disabled:opacity-40 flex items-center justify-center gap-2">
+        {saving ? <><Loader size={16} className="animate-spin" />Verbinde…</> : 'Firebase verbinden'}
       </button>
     </div>
   )

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
-import { Trash2, X, Play, Square, Plus } from 'lucide-react'
+import { Trash2, X, Play, Square, Plus, Dumbbell } from 'lucide-react'
 import { useStore } from '../store/useStore'
+import Glyph from './Glyph'
 import { SPORTS_DATABASE, calculateCaloriesBurned, SPORT_CATEGORIES, kettlebellFactor, KETTLEBELL_WEIGHTS } from '../data/sportsDatabase'
 import { formatDate, uid } from '../utils/calculations'
 import type { ActivityLog, Intensity, SportActivity } from '../types'
@@ -29,11 +30,11 @@ function Timer({ onStop }: { onStop: (s: number) => void }) {
       <div className="flex gap-3 justify-center">
         <button onClick={()=>setRunning(!running)}
           className="glass-press px-6 py-3 rounded-2xl font-bold text-sm flex items-center gap-2"
-          style={{ background:running?'rgba(74,140,92,0.08)':'rgba(16,185,129,0.1)', color:running?'#4a8c5c':'#10b981', border:`1px solid ${running?'rgba(74,140,92,0.18)':'rgba(16,185,129,0.2)'}` }}>
+          style={{ background:running?'rgba(90,138,106,0.08)':'rgba(90,138,106,0.1)', color:running?'#5a8a6a':'#5a8a6a', border:`1px solid ${running?'rgba(90,138,106,0.18)':'rgba(90,138,106,0.2)'}` }}>
           {running ? <><Square size={15}/>Pause</> : <><Play size={15}/>Weiter</>}
         </button>
         <button onClick={()=>{ setRunning(false); onStop(seconds) }}
-          className="btn-gold px-6 py-3 text-sm">Fertig ✓</button>
+          className="btn-gold px-6 py-3 text-sm">Fertig</button>
       </div>
     </div>
   )
@@ -73,15 +74,15 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
 
   const filtered = activeCategory ? SPORTS_DATABASE.filter((s)=>s.category===activeCategory) : SPORTS_DATABASE
   const INTENSITY: { id:Intensity; label:string; color:string }[] = [
-    { id:'light',   label:'🟢 Leicht',  color:'#10b981' },
-    { id:'medium',  label:'🟡 Mittel',  color:'#4a8c5c' },
-    { id:'intense', label:'🔴 Intensiv',color:'#ef4444' },
+    { id:'light',   label:'Leicht',  color:'#5a8a6a' },
+    { id:'medium',  label:'Mittel',  color:'#5a8a6a' },
+    { id:'intense', label:'Intensiv',color:'#b5655a' },
   ]
 
   return (
     <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0"/>
-      <div className="sheet-bg relative w-full max-w-[430px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
+      <div className="sheet-bg relative w-full max-w-[480px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
         onClick={(e)=>e.stopPropagation()}>
         <div className="flex justify-center pt-3 pb-1"><div className="sheet-handle"/></div>
         <div className="flex items-center justify-between px-5 py-4">
@@ -97,14 +98,14 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
               <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" style={{ scrollbarWidth:'none' }}>
                 <button onClick={()=>setActiveCategory(null)}
                   className="flex-shrink-0 glass-press rounded-2xl px-3 py-2 text-xs font-bold whitespace-nowrap transition-all"
-                  style={!activeCategory ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)', color:'var(--gold)' }
+                  style={!activeCategory ? { background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.25)', color:'var(--gold)' }
                     : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-2)' }}>
                   Alle
                 </button>
                 {SPORT_CATEGORIES.map((cat)=>(
                   <button key={cat} onClick={()=>setActiveCategory(cat)}
                     className="flex-shrink-0 glass-press rounded-2xl px-3 py-2 text-xs font-bold whitespace-nowrap transition-all"
-                    style={activeCategory===cat ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)', color:'var(--gold)' }
+                    style={activeCategory===cat ? { background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.25)', color:'var(--gold)' }
                       : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-2)' }}>
                     {cat}
                   </button>
@@ -123,7 +124,7 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
           ) : (
             <>
               <div className="glass p-4 flex items-center gap-3"
-                style={{ background:'rgba(245,158,11,0.05)', borderColor:'rgba(74,140,92,0.15)' }}>
+                style={{ background:'rgba(176,138,74,0.05)', borderColor:'rgba(90,138,106,0.15)' }}>
                 <span className="text-4xl">{sport.icon}</span>
                 <div className="flex-1">
                   <p className="font-black" style={{ color:'var(--text-1)' }}>{sport.name}</p>
@@ -141,7 +142,7 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
                       <p className="label">Dauer (Min)</p>
                       <button onClick={()=>setTimerMode(true)}
                         className="glass-press text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1"
-                        style={{ background:'rgba(59,130,246,0.1)', border:'1px solid rgba(59,130,246,0.2)', color:'#60a5fa' }}>
+                        style={{ background:'rgba(104,134,163,0.1)', border:'1px solid rgba(104,134,163,0.2)', color:'#6886a3' }}>
                         <Play size={11}/>Timer
                       </button>
                     </div>
@@ -156,7 +157,7 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
                       ))}
                     </div>
                     <input type="number" inputMode="numeric" value={duration} onChange={(e)=>setDuration(e.target.value)}
-                      style={{ background:'rgba(255,255,255,0.05)', border:'1px solid rgba(74,140,92,0.1)', borderRadius:16, color:'var(--text-1)', padding:'12px 16px', width:'100%', textAlign:'center', fontSize:18, fontWeight:800 }} />
+                      style={{ background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', borderRadius:16, color:'var(--text-1)', padding:'12px 16px', width:'100%', textAlign:'center', fontSize:18, fontWeight:800 }} />
                   </div>
 
                   <div>
@@ -187,7 +188,7 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
                             className="flex-1 py-3 rounded-2xl text-sm font-bold glass-press transition-all"
                             style={kbWeight === kg
                               ? { background:'var(--grad-gold)', color:'#000', minWidth:44 }
-                              : { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(74,140,92,0.1)', color:'var(--text-2)', minWidth:44 }
+                              : { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', color:'var(--text-2)', minWidth:44 }
                             }>{kg}kg</button>
                         ))}
                       </div>
@@ -198,14 +199,14 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
                     <p className="label mb-2">Schritte <span style={{ color:'var(--text-3)', fontWeight:400, textTransform:'none', letterSpacing:0 }}>(optional)</span></p>
                     <input type="number" inputMode="numeric" value={steps} onChange={(e)=>setSteps(e.target.value)}
                       placeholder="z.B. 8000"
-                      style={{ background:'rgba(255,255,255,0.05)', border:'1px solid rgba(74,140,92,0.1)', borderRadius:16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 }} />
+                      style={{ background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', borderRadius:16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 }} />
                   </div>
                 </>
               )}
 
-              <div className="glass p-5 text-center" style={{ background:'rgba(16,185,129,0.05)', borderColor:'rgba(16,185,129,0.15)' }}>
+              <div className="glass p-5 text-center" style={{ background:'rgba(90,138,106,0.05)', borderColor:'rgba(90,138,106,0.15)' }}>
                 <p className="label mb-1">Geschätzte Verbrennung</p>
-                <p className="text-5xl font-black" style={{ color:'#10b981' }}>{calories}</p>
+                <p className="text-5xl font-black" style={{ color:'#5a8a6a' }}>{calories}</p>
                 <p className="text-sm mt-1" style={{ color:'var(--text-3)' }}>kcal</p>
               </div>
 
@@ -243,7 +244,7 @@ export default function SportTracker() {
         </p>
         {totalDuration > 0 && (
           <p className="text-sm mt-1" style={{ color: 'var(--text-3)' }}>
-            ⏱ {totalDuration} Min · {activityLogs.length} Aktivitäten
+            {totalDuration} Min · {activityLogs.length} {activityLogs.length === 1 ? 'Aktivität' : 'Aktivitäten'}
           </p>
         )}
       </div>
@@ -252,12 +253,12 @@ export default function SportTracker() {
       <div className="px-4 py-4 space-y-3">
         {activityLogs.length > 0 ? (
           <div className="glass">
-            {activityLogs.map((log) => (
-              <div key={log.id} className="flex items-center gap-3 p-4" style={{ borderTop: '1px solid var(--glass-border)' }}>
-                <span className="text-2xl flex-shrink-0">{log.sport.icon}</span>
+            {activityLogs.map((log, i) => (
+              <div key={log.id} className="flex items-center gap-3 p-4" style={{ borderTop: i > 0 ? '1px solid var(--glass-border)' : 'none' }}>
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-xl" style={{ background:'var(--primary-light)' }}><Glyph e={log.sport.icon} /></span>
                 <div className="flex-1" style={{ minWidth: 0 }}>
                   <p className="text-sm font-black" style={{ color: 'var(--text-1)' }}>{log.sport.name}</p>
-                  <p className="text-xs" style={{ color: 'var(--text-3)' }}>{log.duration} Min · {{ light: '🟢', medium: '🟡', intense: '🔴' }[log.intensity]}</p>
+                  <p className="text-xs" style={{ color: 'var(--text-3)' }}>{log.duration} Min · {{ light: 'leicht', medium: 'mittel', intense: 'intensiv' }[log.intensity]}</p>
                 </div>
                 <p className="text-sm font-black flex-shrink-0 mr-2" style={{ color: '#5a8a6a' }}>{log.caloriesBurned} kcal</p>
                 <button onClick={() => removeActivityLog(log.id)} className="glass-press p-1 flex-shrink-0">
@@ -268,7 +269,7 @@ export default function SportTracker() {
           </div>
         ) : (
           <div className="glass p-10 text-center">
-            <p className="text-4xl mb-3">💪</p>
+            <p className="text-4xl mb-3"><Dumbbell size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
             <p className="text-sm font-bold" style={{ color: 'var(--text-2)' }}>Noch keine Aktivitäten heute</p>
           </div>
         )}

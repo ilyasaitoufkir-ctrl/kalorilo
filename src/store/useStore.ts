@@ -8,7 +8,7 @@ import type {
 } from '../types'
 import { DEFAULT_PERSONALITY } from '../types'
 import { formatDate } from '../utils/calculations'
-import { calorieBreakdown, DEFAULT_CALORIE_GOAL } from '../utils/calorieTarget'
+import { calorieBreakdown, proteinTarget, DEFAULT_CALORIE_GOAL } from '../utils/calorieTarget'
 
 const MAX_RECENT_SCANS = 30
 
@@ -155,6 +155,7 @@ interface AppState {
   getStatsForDate: (date: string) => DailyStats
   getStreak: () => number
   getDailyCalorieTarget: () => number
+  getProteinTarget: () => number
 }
 
 const defaultApiKeys: ApiKeys = {
@@ -378,6 +379,8 @@ export const useStore = create<AppState>()(
         const b = calorieBreakdown(profile, whoopHistory, calorieGoal)
         return b.source === 'formula' ? null : b.need
       },
+
+      getProteinTarget: () => proteinTarget(get().profile, get().calorieGoal),
 
       getDailyCalorieTarget: () => {
         const { profile, whoopHistory, calorieGoal } = get()

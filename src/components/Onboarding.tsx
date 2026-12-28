@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronRight, ChevronLeft, Loader, Check, Sparkles } from 'lucide-react'
+import { ChevronRight, ChevronLeft, Loader, Check, Sparkles, Leaf, Salad } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { generatePersonalizationSummary } from '../utils/api'
 import type { Gender, ActivityLevel, Goal, UserProfile, CoachingProfile } from '../types'
@@ -92,10 +92,10 @@ function Chip({ selected, onClick, children }: { selected: boolean; onClick: () 
   return (
     <button onClick={onClick} className="glass-press transition-all duration-150"
       style={{
-        background: selected ? 'rgba(74,140,92,0.18)' : 'rgba(255,255,255,0.03)',
-        border: `1px solid ${selected ? 'rgba(74,140,92,0.45)' : 'rgba(255,255,255,0.07)'}`,
+        background: selected ? 'rgba(90,138,106,0.18)' : 'rgba(255,255,255,0.03)',
+        border: `1px solid ${selected ? 'rgba(90,138,106,0.45)' : 'rgba(255,255,255,0.07)'}`,
         borderRadius: 14, padding: '10px 14px',
-        color: selected ? '#7db88a' : 'var(--text-2)',
+        color: selected ? '#5a8a6a' : 'var(--text-2)',
         fontWeight: 700, fontSize: 14, cursor: 'pointer',
       }}>
       {children}
@@ -225,7 +225,7 @@ export default function Onboarding() {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center px-6 pt-safe pb-10"
         style={{ background: 'var(--bg)' }}>
-        <div style={{ fontSize: 64, marginBottom: 24 }}>🥗</div>
+        <div style={{ fontSize: 64, marginBottom: 24 }}><Salad size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
         <h1 className="text-3xl font-black text-center mb-3" style={{ color: 'var(--text-1)' }}>
           Willkommen bei Kalorilo!
         </h1>
@@ -248,8 +248,8 @@ export default function Onboarding() {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center px-6 pt-safe"
         style={{ background: 'var(--bg)' }}>
-        <div style={{ fontSize: 52, marginBottom: 20 }}>🤖</div>
-        <Loader size={36} className="animate-spin mb-5" style={{ color: '#4a8c5c' }} />
+        <div style={{ fontSize: 52, marginBottom: 20 }}><Leaf size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
+        <Loader size={36} className="animate-spin mb-5" style={{ color: '#5a8a6a' }} />
         <h2 className="text-xl font-black mb-2 text-center" style={{ color: 'var(--text-1)' }}>
           KI analysiert dein Profil…
         </h2>
@@ -260,7 +260,7 @@ export default function Onboarding() {
           {['Kalorienziel berechnen','Makros optimieren','Trainingsplan anpassen','Coaching-Stil kalibrieren'].map((t, i) => (
             <div key={i} className="flex items-center gap-3 glass px-4 py-3 rounded-2xl"
               style={{ opacity: 0.55 + i * 0.12 }}>
-              <Sparkles size={14} style={{ color: '#4a8c5c', flexShrink: 0 }} />
+              <Sparkles size={14} style={{ color: '#5a8a6a', flexShrink: 0 }} />
               <p className="text-sm" style={{ color: 'var(--text-2)' }}>{t}</p>
             </div>
           ))}
@@ -276,14 +276,14 @@ export default function Onboarding() {
     <div className="min-h-dvh overflow-y-auto" style={{ background: 'var(--bg)' }}>
       {/* Sticky progress */}
       <div className="sticky top-0 z-10 px-5 pt-safe pb-3"
-        style={{ background: 'var(--bg)', borderBottom: '1px solid rgba(74,140,92,0.08)' }}>
+        style={{ background: 'var(--bg)', borderBottom: '1px solid rgba(90,138,106,0.08)' }}>
         <div className="flex items-center justify-between mb-2 pt-3">
           <p className="text-xs font-bold" style={{ color: 'var(--text-3)' }}>Schritt {step} / {TOTAL_STEPS}</p>
-          <p className="text-xs font-black" style={{ color: '#4a8c5c' }}>{Math.round(pct)}%</p>
+          <p className="text-xs font-black" style={{ color: '#5a8a6a' }}>{Math.round(pct)}%</p>
         </div>
         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: '#e8f2ec' }}>
           <div className="h-full rounded-full transition-all duration-500"
-            style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#7db88a,#4a8c5c)' }} />
+            style={{ width: `${pct}%`, background: 'linear-gradient(90deg,#5a8a6a,#5a8a6a)' }} />
         </div>
       </div>
 
@@ -308,8 +308,8 @@ export default function Onboarding() {
                 <div>
                   <Label>Geschlecht</Label>
                   <div className="flex gap-2">
-                    <Chip selected={gender==='male'}   onClick={() => setGender('male')}>♂ Männlich</Chip>
-                    <Chip selected={gender==='female'} onClick={() => setGender('female')}>♀ Weiblich</Chip>
+                    <Chip selected={gender==='male'}   onClick={() => setGender('male')}>Männlich</Chip>
+                    <Chip selected={gender==='female'} onClick={() => setGender('female')}>Weiblich</Chip>
                   </div>
                 </div>
               </div>
@@ -352,28 +352,28 @@ export default function Onboarding() {
             </div>
             <Label>Gewichtsziel?</Label>
             <div className="flex gap-2 flex-wrap mb-6">
-              {[{v:'lose',l:'🔥 Abnehmen'},{v:'maintain',l:'⚖️ Halten'},{v:'gain',l:'💪 Zunehmen'}].map((g) => (
+              {[{v:'lose',l:'Abnehmen'},{v:'maintain',l:'Halten'},{v:'gain',l:'Zunehmen'}].map((g) => (
                 <Chip key={g.v} selected={goal===g.v} onClick={() => setGoal(g.v as Goal)}>{g.l}</Chip>
               ))}
             </div>
             <Label>Aktivitätslevel?</Label>
             <div className="space-y-2">
               {[
-                {v:'sedentary',   l:'🛋️ Sitzend',      d:'Bürojob, kaum Bewegung'},
-                {v:'light',       l:'🚶 Leicht aktiv', d:'1–3× Sport/Woche'},
-                {v:'moderate',    l:'🏃 Moderat',      d:'3–5× Sport/Woche'},
-                {v:'active',      l:'⚡ Sehr aktiv',   d:'6–7× Sport/Woche'},
-                {v:'very_active', l:'🏋️ Sportler',     d:'Täglich intensiv'},
+                {v:'sedentary',   l:'Sitzend',      d:'Bürojob, kaum Bewegung'},
+                {v:'light',       l:'Leicht aktiv', d:'1–3× Sport/Woche'},
+                {v:'moderate',    l:'Moderat',      d:'3–5× Sport/Woche'},
+                {v:'active',      l:'Sehr aktiv',   d:'6–7× Sport/Woche'},
+                {v:'very_active', l:'Sportler',     d:'Täglich intensiv'},
               ].map((a) => (
                 <button key={a.v} onClick={() => setActLevel(a.v as ActivityLevel)}
                   className="w-full glass glass-press p-3 flex items-center gap-3 text-left"
-                  style={{ borderColor: actLevel===a.v ? 'rgba(74,140,92,0.4)' : undefined, background: actLevel===a.v ? 'rgba(74,140,92,0.08)' : undefined }}>
+                  style={{ borderColor: actLevel===a.v ? 'rgba(90,138,106,0.4)' : undefined, background: actLevel===a.v ? 'rgba(90,138,106,0.08)' : undefined }}>
                   <span className="text-lg flex-shrink-0">{a.l.split(' ')[0]}</span>
                   <div className="flex-1">
-                    <p className="text-sm font-bold" style={{ color: actLevel===a.v ? '#7db88a' : 'var(--text-1)' }}>{a.l.split(' ').slice(1).join(' ')}</p>
+                    <p className="text-sm font-bold" style={{ color: actLevel===a.v ? '#5a8a6a' : 'var(--text-1)' }}>{a.l.split(' ').slice(1).join(' ')}</p>
                     <p className="text-xs" style={{ color: 'var(--text-3)' }}>{a.d}</p>
                   </div>
-                  {actLevel===a.v && <Check size={16} style={{ color:'#7db88a', flexShrink:0 }}/>}
+                  {actLevel===a.v && <Check size={16} style={{ color:'#5a8a6a', flexShrink:0 }}/>}
                 </button>
               ))}
             </div>
@@ -404,8 +404,8 @@ export default function Onboarding() {
                 <div>
                   <Label>Frühstück?</Label>
                   <div className="flex gap-2">
-                    <Chip selected={eatsBreakfast}  onClick={() => setEatsBreakfast(true)}>Ja ✅</Chip>
-                    <Chip selected={!eatsBreakfast} onClick={() => setEatsBreakfast(false)}>Nein ❌</Chip>
+                    <Chip selected={eatsBreakfast}  onClick={() => setEatsBreakfast(true)}>Ja</Chip>
+                    <Chip selected={!eatsBreakfast} onClick={() => setEatsBreakfast(false)}>Nein</Chip>
                   </div>
                 </div>
               </div>
@@ -482,7 +482,7 @@ export default function Onboarding() {
               <div>
                 <Label>Wie intensiv?</Label>
                 <div className="flex gap-2">
-                  {[{v:'light',l:'🚶 Leicht'},{v:'medium',l:'🏃 Mittel'},{v:'intense',l:'🔥 Intensiv'}].map((t) => (
+                  {[{v:'light',l:'Leicht'},{v:'medium',l:'Mittel'},{v:'intense',l:'Intensiv'}].map((t) => (
                     <Chip key={t.v} selected={trainIntensity===t.v} onClick={() => setTrainIntensity(t.v)}>{t.l}</Chip>
                   ))}
                 </div>
@@ -516,7 +516,7 @@ export default function Onboarding() {
               <div>
                 <Label>Schläfst du tagsüber?</Label>
                 <div className="flex gap-2">
-                  <Chip selected={naps}  onClick={() => setNaps(true)}>Ja, oft 😴</Chip>
+                  <Chip selected={naps}  onClick={() => setNaps(true)}>Ja, oft</Chip>
                   <Chip selected={!naps} onClick={() => setNaps(false)}>Selten / nie</Chip>
                 </div>
               </div>
@@ -569,7 +569,7 @@ export default function Onboarding() {
         {/* ── Step 7: Whoop ── */}
         {step === 7 && (
           <div>
-            <h2 className="text-2xl font-black mb-1" style={{ color: 'var(--text-1)' }}>⌚ Whoop & Biometrie</h2>
+            <h2 className="text-2xl font-black mb-1" style={{ color: 'var(--text-1)' }}>Whoop & Biometrie</h2>
             <p className="text-sm mb-6" style={{ color: 'var(--text-3)' }}>Optional – einfach überspringen falls du kein Whoop nutzt</p>
             <div className="space-y-4">
               <div>
@@ -623,10 +623,10 @@ export default function Onboarding() {
                   {DISCIPLINE_LEVELS.map((d) => (
                     <button key={d.id} onClick={() => setDiscipline(d.id)}
                       className="w-full glass glass-press p-3 flex items-center gap-3 text-left"
-                      style={{ borderColor: discipline===d.id ? 'rgba(74,140,92,0.4)' : undefined, background: discipline===d.id ? 'rgba(74,140,92,0.08)' : undefined }}>
+                      style={{ borderColor: discipline===d.id ? 'rgba(90,138,106,0.4)' : undefined, background: discipline===d.id ? 'rgba(90,138,106,0.08)' : undefined }}>
                       <span>{d.emoji}</span>
-                      <p className="text-sm font-bold flex-1" style={{ color: discipline===d.id ? '#7db88a' : 'var(--text-1)' }}>{d.label}</p>
-                      {discipline===d.id && <Check size={16} style={{ color:'#7db88a', flexShrink:0 }}/>}
+                      <p className="text-sm font-bold flex-1" style={{ color: discipline===d.id ? '#5a8a6a' : 'var(--text-1)' }}>{d.label}</p>
+                      {discipline===d.id && <Check size={16} style={{ color:'#5a8a6a', flexShrink:0 }}/>}
                     </button>
                   ))}
                 </div>
@@ -643,7 +643,7 @@ export default function Onboarding() {
 
       {/* ── Fixed bottom nav ── */}
       <div className="fixed bottom-0 left-0 right-0 px-5 pb-safe pt-3"
-        style={{ background: 'var(--bg)', borderTop: '1px solid rgba(74,140,92,0.1)', paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
+        style={{ background: 'var(--bg)', borderTop: '1px solid rgba(90,138,106,0.1)', paddingBottom: 'max(env(safe-area-inset-bottom), 16px)' }}>
         <div className="flex gap-3 py-2">
           {step > 1 && (
             <button onClick={() => setStep(step - 1)}

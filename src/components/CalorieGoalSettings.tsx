@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { calorieBreakdown, dailyAmount, kgPerWeek, DEFICIT_RANGE, SURPLUS_RANGE } from '../utils/calorieTarget'
+import { calorieBreakdown, dailyAmount, kgPerWeek, proteinTarget, DEFICIT_RANGE, SURPLUS_RANGE, PROTEIN_RANGE, DEFAULT_PROTEIN_PER_KG } from '../utils/calorieTarget'
 import type { CalorieBreakdown } from '../utils/calorieTarget'
 import type { CalorieGoal, Goal } from '../types'
 
@@ -24,7 +24,7 @@ const fmt = (n: number, digits = 0) => n.toLocaleString('de-DE', { maximumFracti
 
 function chip(active: boolean) {
   return active
-    ? { background: 'var(--gold-dim)', border: '1px solid rgba(74,140,92,0.35)', color: 'var(--gold)' }
+    ? { background: 'var(--gold-dim)', border: '1px solid rgba(90,138,106,0.35)', color: 'var(--gold)' }
     : { background: 'var(--glass)', border: '1px solid var(--glass-border)', color: 'var(--text-2)' }
 }
 
@@ -40,6 +40,7 @@ export default function CalorieGoalSettings() {
   if (!profile || !result) return null
 
   const amount = dailyAmount(profile, settings)
+  const perKg  = settings.proteinPerKg ?? DEFAULT_PROTEIN_PER_KG
   const lose   = profile.goal === 'lose'
   const range  = lose ? DEFICIT_RANGE : SURPLUS_RANGE
   const kgLeft = Math.abs(Number(profile.weight) - Number(profile.targetWeight))
@@ -92,14 +93,24 @@ export default function CalorieGoalSettings() {
             onChange={(e) => setCalorieGoal({ ...settings, [lose ? 'deficit' : 'surplus']: Number(e.target.value) })}
             // Die App wechselt bei Wischgesten den Tab
             onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()}
-            style={{ width: '100%', height: 32, accentColor: '#5a8a6a', padding: 0 }} />
+ />
           <div className="flex justify-between text-xs" style={{ color: 'var(--text-3)' }}>
             <span>{fmt(range.min)}</span><span>{fmt(range.max)}</span>
           </div>
         </div>
       )}
 
-      <div className="rounded-2xl p-4" style={{ background: 'var(--gold-dim)', border: '1px solid rgba(74,140,92,0.18)' }}>
+      <div>
+        <div className="flex items-baseline justify-between mb-2">
+          <label htmlFor="protein-per-kg" className="label">Protein, {fmt(perKg, 1)} g pro kg</label>
+          <span className="text-sm font-black" style={{ color: 'var(--gold)' }}>{proteinTarget(profile, settings)} g am Tag</span>
+        </div>
+        <input id="protein-per-kg" type="range" min={PROTEIN_RANGE.min} max={PROTEIN_RANGE.max} step={0.1} value={perKg}
+          onChange={(e) => setCalorieGoal({ ...settings, proteinPerKg: Number(e.target.value) })}
+          onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()} />
+      </div>
+
+      <div className="rounded-2xl p-4" style={{ background: 'var(--gold-dim)', border: '1px solid rgba(90,138,106,0.18)' }}>
         <div className="flex justify-between text-sm" style={{ color: 'var(--text-2)' }}>
           <span>{SOURCE_LABEL[result.source]}</span><span>{fmt(result.need)}</span>
         </div>
@@ -108,7 +119,7 @@ export default function CalorieGoalSettings() {
             <span>{lose ? 'Defizit' : 'Plus'}</span><span>{lose ? '−' : '+'} {fmt(Math.abs(result.adjust))}</span>
           </div>
         )}
-        <div className="flex justify-between items-baseline mt-3 pt-3" style={{ borderTop: '1px solid rgba(74,140,92,0.18)' }}>
+        <div className="flex justify-between items-baseline mt-3 pt-3" style={{ borderTop: '1px solid rgba(90,138,106,0.18)' }}>
           <span className="text-sm font-bold" style={{ color: 'var(--text-1)' }}>Dein Ziel heute</span>
           <span className="text-2xl font-black" style={{ color: 'var(--gold)' }}>{fmt(result.target)} <span className="text-sm">kcal</span></span>
         </div>

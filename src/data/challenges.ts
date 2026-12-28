@@ -18,7 +18,7 @@ export const CHALLENGES: Challenge[] = [
     unit: 'Tage',
     target: 7,
     metric: 'goalMet',
-    color: '#3b82f6',
+    color: '#6886a3',
   },
   {
     id: 'schritte',
@@ -28,7 +28,7 @@ export const CHALLENGES: Challenge[] = [
     unit: 'Schritte',
     target: 10000,
     metric: 'steps',
-    color: '#10b981',
+    color: '#5a8a6a',
   },
   {
     id: 'wasser',
@@ -38,7 +38,7 @@ export const CHALLENGES: Challenge[] = [
     unit: 'ml',
     target: 2000,
     metric: 'water',
-    color: '#0ea5e9',
+    color: '#6886a3',
   },
   {
     id: 'streak',
@@ -48,7 +48,7 @@ export const CHALLENGES: Challenge[] = [
     unit: 'Tage',
     target: 7,
     metric: 'streak',
-    color: '#f59e0b',
+    color: '#b08a4a',
   },
   {
     id: 'sport',
@@ -58,7 +58,7 @@ export const CHALLENGES: Challenge[] = [
     unit: 'Minuten',
     target: 30,
     metric: 'activityMinutes',
-    color: '#8b5cf6',
+    color: '#8b7cb0',
   },
   {
     id: 'kaloriensparen',
@@ -68,6 +68,6 @@ export const CHALLENGES: Challenge[] = [
     unit: 'kcal',
     target: 0,
     metric: 'calories',
-    color: '#ef4444',
+    color: '#b5655a',
   },
 ]

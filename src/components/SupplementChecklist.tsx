@@ -28,14 +28,14 @@ export default function SupplementChecklist() {
       <div className="glass p-4 flex items-center justify-between">
         <div>
           <p className="font-black" style={{ color: 'var(--text-1)', fontSize: 16 }}>
-            💊 Heute eingenommen
+            Heute eingenommen
           </p>
           <p style={{ color: 'var(--text-3)', fontSize: 13, marginTop: 2 }}>
             Setzt sich täglich um Mitternacht zurück
           </p>
         </div>
         <div className="text-center">
-          <p className="font-black" style={{ fontSize: 28, color: '#4a8c5c', lineHeight: 1 }}>
+          <p className="font-black" style={{ fontSize: 28, color: '#5a8a6a', lineHeight: 1 }}>
             {doneCount}/{supplements.length}
           </p>
         </div>
@@ -57,8 +57,8 @@ export default function SupplementChecklist() {
               style={{
                 paddingTop: 16,
                 paddingBottom: 16,
-                borderTop: i > 0 ? '1px solid rgba(125,184,138,0.12)' : 'none',
-                background: checked ? 'rgba(74,140,92,0.04)' : 'transparent',
+                borderTop: i > 0 ? '1px solid rgba(90,138,106,0.12)' : 'none',
+                background: checked ? 'rgba(90,138,106,0.04)' : 'transparent',
                 transition: 'background 0.2s',
               }}
             >
@@ -70,14 +70,14 @@ export default function SupplementChecklist() {
                   width: 44,
                   height: 44,
                   borderRadius: 22,
-                  border: checked ? 'none' : '2px solid rgba(125,184,138,0.3)',
-                  background: checked ? 'linear-gradient(135deg,#7db88a,#4a8c5c)' : 'transparent',
+                  border: checked ? 'none' : '2px solid rgba(90,138,106,0.3)',
+                  background: checked ? 'linear-gradient(135deg,#5a8a6a,#5a8a6a)' : 'transparent',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: 22,
                   transition: 'all 0.2s',
-                  boxShadow: checked ? '0 4px 12px rgba(74,140,92,0.3)' : 'none',
+                  boxShadow: checked ? '0 4px 12px rgba(90,138,106,0.3)' : 'none',
                 }}
               >
                 {checked ? '✓' : ''}
@@ -87,7 +87,7 @@ export default function SupplementChecklist() {
               <p
                 className="flex-1 font-bold"
                 style={{
-                  color: checked ? '#4a8c5c' : 'var(--text-1)',
+                  color: checked ? '#5a8a6a' : 'var(--text-1)',
                   fontSize: 16,
                   textDecoration: checked ? 'line-through' : 'none',
                   opacity: checked ? 0.7 : 1,
@@ -101,7 +101,7 @@ export default function SupplementChecklist() {
               <button
                 onClick={() => removeSupplement(sup.id)}
                 className="flex-shrink-0"
-                style={{ color: 'rgba(125,184,138,0.4)', padding: 4 }}
+                style={{ color: 'rgba(90,138,106,0.4)', padding: 4 }}
               >
                 <X size={16} />
               </button>
@@ -119,8 +119,8 @@ export default function SupplementChecklist() {
           placeholder="Neues Supplement…"
           style={{
             flex: 1,
-            background: 'rgba(74,140,92,0.05)',
-            border: '1px solid rgba(125,184,138,0.2)',
+            background: 'rgba(90,138,106,0.05)',
+            border: '1px solid rgba(90,138,106,0.2)',
             borderRadius: 14,
             color: 'var(--text-1)',
             padding: '12px 14px',
@@ -136,7 +136,7 @@ export default function SupplementChecklist() {
             width: 48,
             height: 48,
             borderRadius: 14,
-            background: 'linear-gradient(135deg,#7db88a,#4a8c5c)',
+            background: 'linear-gradient(135deg,#5a8a6a,#5a8a6a)',
             border: 'none',
             color: '#fff',
             display: 'flex',

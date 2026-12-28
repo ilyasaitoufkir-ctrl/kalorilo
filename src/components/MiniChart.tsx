@@ -43,7 +43,7 @@ export function CSSBarChart({
               <div className="flex-1 rounded-t-md transition-all"
                 style={{
                   height: `${(d.value / max) * 100}%`,
-                  background: d.color ?? 'linear-gradient(180deg,#4a8c5c,#7db88a)',
+                  background: d.color ?? 'linear-gradient(180deg,#5a8a6a,#5a8a6a)',
                   minHeight: d.value > 0 ? 3 : 0,
                   opacity: 0.9,
                 }} />
@@ -51,7 +51,7 @@ export function CSSBarChart({
                 <div className="flex-1 rounded-t-md transition-all"
                   style={{
                     height: `${(d.value2 / max) * 100}%`,
-                    background: d.color2 ?? '#10b981',
+                    background: d.color2 ?? '#5a8a6a',
                     minHeight: d.value2 > 0 ? 3 : 0,
                     opacity: 0.9,
                   }} />
@@ -70,7 +70,7 @@ export interface LineDatum { label: string; value: number }
 
 export function CSSLineChart({
   data,
-  color = '#f59e0b',
+  color = '#b08a4a',
   unit = '',
   height = 100,
 }: {
@@ -153,7 +153,7 @@ export function PaceBarChart({ data, avgPaceMin }: { data: PaceDatum[]; avgPaceM
       <div className="flex items-end gap-1.5" style={{ height: h }}>
         {data.map((d, i) => {
           const barH = (d.paceMin / max) * (h - 24)
-          const bg = d.isBest ? '#4a8c5c' : d.isWorst ? '#ef4444' : '#3b82f6'
+          const bg = d.isBest ? '#5a8a6a' : d.isWorst ? '#b5655a' : '#6886a3'
           const avgLine = (avgPaceMin / max) * (h - 24)
           return (
             <div key={i} className="flex-1 flex flex-col items-center gap-0.5 relative"
@@ -163,7 +163,7 @@ export function PaceBarChart({ data, avgPaceMin }: { data: PaceDatum[]; avgPaceM
                 <div className="absolute bottom-full mb-1 z-10 px-2 py-1 rounded-lg text-xs font-semibold whitespace-nowrap"
                   style={{ background: 'rgba(20,20,20,0.85)', color: '#fff', left: '50%', transform: 'translateX(-50%)' }}>
                   {d.name}: {d.paceStr} min/km
-                  {d.isBest ? ' 🥇' : d.isWorst ? ' 🔴' : ''}
+                  {d.isBest ? '' : d.isWorst ? '' : ''}
                 </div>
               )}
               <div style={{ flex: 1, display: 'flex', alignItems: 'flex-end', width: '100%', position: 'relative' }}>

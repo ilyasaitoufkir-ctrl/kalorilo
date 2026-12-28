@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle, XCircle, Loader } from 'lucide-react'
+import { CheckCircle, XCircle, Loader, Watch } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { exchangeCode } from '../lib/whoop'
 
@@ -48,11 +48,11 @@ export default function WhoopCallback() {
       style={{ background: 'var(--bg)' }}>
 
       {/* Logo */}
-      <div className="text-5xl mb-6">⌚</div>
+      <div className="text-5xl mb-6"><Watch size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
 
       {status === 'loading' && (
         <>
-          <Loader size={36} className="animate-spin mb-4" style={{ color: '#4a8c5c' }} />
+          <Loader size={36} className="animate-spin mb-4" style={{ color: '#5a8a6a' }} />
           <h2 className="text-xl font-black mb-2" style={{ color: '#fff' }}>Verbinde mit Whoop…</h2>
           <p className="text-sm" style={{ color: '#666' }}>Tausche Authorization Code gegen Token aus</p>
         </>
@@ -60,16 +60,16 @@ export default function WhoopCallback() {
 
       {status === 'success' && (
         <>
-          <CheckCircle size={48} className="mb-4" style={{ color: '#10b981' }} />
-          <h2 className="text-xl font-black mb-2" style={{ color: '#fff' }}>Whoop verbunden! ✅</h2>
+          <CheckCircle size={48} className="mb-4" style={{ color: '#5a8a6a' }} />
+          <h2 className="text-xl font-black mb-2" style={{ color: '#fff' }}>Whoop verbunden!</h2>
           <p className="text-sm mb-6" style={{ color: '#666' }}>Daten werden beim nächsten App-Start automatisch synchronisiert.</p>
           <div className="rounded-2xl px-4 py-3 mb-6"
-            style={{ background:'rgba(74,140,92,0.08)', border:'1px solid rgba(74,140,92,0.18)' }}>
-            <p className="text-sm font-bold" style={{ color: '#4a8c5c' }}>Weiterleitung in Kürze…</p>
+            style={{ background:'rgba(90,138,106,0.08)', border:'1px solid rgba(90,138,106,0.18)' }}>
+            <p className="text-sm font-bold" style={{ color: '#5a8a6a' }}>Weiterleitung in Kürze…</p>
           </div>
           <button onClick={() => window.location.href = '/'}
             className="px-8 py-4 rounded-2xl font-black text-sm"
-            style={{ background:'linear-gradient(135deg,#f59e0b,#d97706)', color:'#000' }}>
+            style={{ background:'linear-gradient(135deg,#b08a4a,#b08a4a)', color:'#000' }}>
             Zur App →
           </button>
         </>
@@ -77,11 +77,11 @@ export default function WhoopCallback() {
 
       {status === 'error' && (
         <>
-          <XCircle size={48} className="mb-4" style={{ color: '#ef4444' }} />
+          <XCircle size={48} className="mb-4" style={{ color: '#b5655a' }} />
           <h2 className="text-xl font-black mb-2" style={{ color: '#fff' }}>Verbindung fehlgeschlagen</h2>
           <div className="rounded-2xl px-4 py-4 mb-6 text-left max-w-sm"
             style={{ background: '#ffffff', border: '1px solid #333' }}>
-            <p className="text-sm font-mono break-all" style={{ color: '#ef4444' }}>{errorMsg}</p>
+            <p className="text-sm font-mono break-all" style={{ color: '#b5655a' }}>{errorMsg}</p>
           </div>
           <button onClick={() => window.location.href = '/'}
             className="px-8 py-4 rounded-2xl font-black text-sm"

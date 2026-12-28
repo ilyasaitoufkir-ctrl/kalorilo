@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Save, Key, ExternalLink, Bell, ChevronRight, Unlink, RefreshCw, Loader } from 'lucide-react'
+import { Save, Key, ExternalLink, Bell, Unlink, RefreshCw, Loader, Watch } from 'lucide-react'
 import { useStore } from '../store/useStore'
+import Glyph from './Glyph'
 import { getBMI, getBMICategory } from '../utils/calculations'
 import { buildAuthUrl } from '../lib/whoop'
 import { syncWhoop } from '../lib/whoopSync'
@@ -19,7 +20,7 @@ const ACTIVITY_OPTIONS: { value: ActivityLevel; emoji: string; label: string; de
 
 const inputStyle = {
   background:'rgba(255,255,255,0.05)',
-  border:'1px solid rgba(74,140,92,0.1)',
+  border:'1px solid rgba(90,138,106,0.1)',
   borderRadius: 16,
   color:'var(--text-1)',
   padding:'13px 16px',
@@ -40,11 +41,8 @@ export default function Profile() {
   const whoopTokens    = useStore((s) => s.whoopTokens)
   const clearWhoopTokens = useStore((s) => s.clearWhoopTokens)
   const whoopSyncError = useStore((s) => s.whoopSyncError)
-  const darkMode       = useStore((s) => s.darkMode)
-  const setDarkMode    = useStore((s) => s.setDarkMode)
-  const setActiveTab   = useStore((s) => s.setActiveTab)
 
-  const [section, setSection] = useState<'profile'|'goals'|'supplements'|'apikeys'|'appearance'|'whoop'|'reminders'>('profile')
+  const [section, setSection] = useState<'profile'|'goals'|'supplements'|'apikeys'|'whoop'|'reminders'>('profile')
   const [form, setForm] = useState<Partial<UserProfile>>(storeProfile ?? { name:'',age:25,weight:75,height:175,gender:'male',activityLevel:'moderate',goal:'lose',targetWeight:70,targetWeeks:12 })
   const [keys, setKeys] = useState(apiKeys)
   const [whoopForm, setWhoopForm] = useState({ recovery:'',hrv:'',restingHR:'',sleepQuality:'',strain:'' })
@@ -56,7 +54,7 @@ export default function Profile() {
   const saveProfile = () => {
     if (!form.name||!form.age||!form.weight||!form.height) { toast.error('Pflichtfelder ausfüllen'); return }
     // Abnehmen, Halten, Zunehmen speichert CalorieGoalSettings selbst
-    setProfile({ ...form, goal: storeProfile?.goal ?? form.goal } as UserProfile); toast.success('Gespeichert! ✅')
+    setProfile({ ...form, goal: storeProfile?.goal ?? form.goal } as UserProfile); toast.success('Gespeichert!')
   }
   const saveKeys = () => { setApiKeys(keys); toast.success('API Keys gespeichert!') }
   const saveWhoopManual = () => {
@@ -65,20 +63,19 @@ export default function Profile() {
   }
 
   const SECTIONS = [
-    { id:'profile' as const,     label:'👤 Profil'       },
-    { id:'goals' as const,       label:'🎯 Ziele'        },
-    { id:'supplements' as const, label:'💊 Supplements'  },
-    { id:'apikeys' as const,     label:'🔑 API Keys'     },
-    { id:'appearance' as const,  label:'🌙 Design'       },
-    { id:'whoop' as const,       label:'⌚ Whoop'        },
-    { id:'reminders' as const,   label:'🔔 Erinnerungen' },
+    { id:'profile' as const,     label:'Profil'       },
+    { id:'goals' as const,       label:'Ziele'        },
+    { id:'supplements' as const, label:'Supplements'  },
+    { id:'apikeys' as const,     label:'API Keys'     },
+    { id:'whoop' as const,       label:'Whoop'        },
+    { id:'reminders' as const,   label:'Erinnerungen' },
   ]
 
   return (
     <div className="h-dvh overflow-y-auto overflow-x-hidden pb-nav anim-fade" style={{ background:'var(--bg)' }}>
       {/* Header */}
       <div className="pt-safe px-5 pb-5 relative overflow-hidden" style={{ background:'var(--bg)', borderBottom:'1px solid #e8f0ea' }}>
-        <div className="absolute" style={{ top:-40,right:-40,width:200,height:200,background:'radial-gradient(circle,rgba(74,140,92,0.05),transparent 70%)',pointerEvents:'none' }}/>
+        <div className="absolute" style={{ top:-40,right:-40,width:200,height:200,background:'radial-gradient(circle,rgba(90,138,106,0.05),transparent 70%)',pointerEvents:'none' }}/>
         <h1 className="text-2xl font-black relative" style={{ color:'var(--text-1)' }}>
           {storeProfile?.name ? `Hallo, ${storeProfile.name.split(' ')[0]}!` : 'Profil & Einstellungen'}
         </h1>
@@ -97,7 +94,7 @@ export default function Profile() {
             <button key={s.id} onClick={()=>setSection(s.id)}
               className="flex-shrink-0 glass-press rounded-2xl px-4 py-2.5 text-sm font-bold whitespace-nowrap transition-all"
               style={section===s.id
-                ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)', color:'var(--gold)' }
+                ? { background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.25)', color:'var(--gold)' }
                 : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-3)' }
               }>{s.label}</button>
           ))}
@@ -116,7 +113,7 @@ export default function Profile() {
                 <button key={g} onClick={()=>setForm({...form,gender:g})}
                   className="flex-1 py-3 rounded-2xl font-bold text-sm glass-press transition-all"
                   style={form.gender===g ? { background:'var(--grad-gold)',color:'#fff' } : { background:'var(--glass)',border:'1px solid var(--glass-border)',color:'var(--text-2)' }}>
-                  {g==='male'?'♂ Mann':'♀ Frau'}
+                  {g==='male'?'Mann':'Frau'}
                 </button>
               ))}
             </div>
@@ -133,7 +130,7 @@ export default function Profile() {
             </div>
             {bmi && (
               <div className="rounded-2xl px-4 py-3 flex justify-between items-center"
-                style={{ background:'rgba(74,140,92,0.05)', border:'1px solid rgba(74,140,92,0.1)' }}>
+                style={{ background:'rgba(90,138,106,0.05)', border:'1px solid rgba(90,138,106,0.1)' }}>
                 <span className="font-bold text-sm" style={{ color:'var(--gold)' }}>BMI: {bmi}</span>
                 <span className="text-sm" style={{ color:'var(--text-2)' }}>{getBMICategory(bmi)}</span>
               </div>
@@ -145,10 +142,10 @@ export default function Profile() {
                   <button key={a.value} onClick={()=>setForm({...form,activityLevel:a.value})}
                     className="w-full flex items-center gap-3 p-3.5 rounded-2xl glass-press transition-all text-left"
                     style={form.activityLevel===a.value
-                      ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)' }
+                      ? { background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.25)' }
                       : { background:'var(--glass)', border:'1px solid var(--glass-border)' }
                     }>
-                    <span className="text-xl">{a.emoji}</span>
+                    <Glyph e={a.emoji} />
                     <div>
                       <p className="text-sm font-bold" style={{ color:'var(--text-1)' }}>{a.label}</p>
                       <p className="text-xs" style={{ color:'var(--text-3)' }}>{a.desc}</p>
@@ -185,12 +182,12 @@ export default function Profile() {
         {/* API Keys */}
         {section==='apikeys' && (
           <div className="space-y-3">
-            <div className="glass p-4" style={{ background:'rgba(245,158,11,0.05)', borderColor:'rgba(74,140,92,0.15)' }}>
-              <p className="text-xs font-bold" style={{ color:'var(--text-2)' }}>🔒 Keys werden nur lokal auf deinem Gerät gespeichert.</p>
+            <div className="glass p-4" style={{ background:'rgba(176,138,74,0.05)', borderColor:'rgba(90,138,106,0.15)' }}>
+              <p className="text-xs font-bold" style={{ color:'var(--text-2)' }}>Keys werden nur lokal auf deinem Gerät gespeichert.</p>
             </div>
             {[
-              { key:'anthropic' as const, label:'🤖 Anthropic (Claude)', hint:'Teller-Foto, Kühlschrank, Chat', link:'https://console.anthropic.com' },
-              { key:'openai' as const,    label:'🧠 OpenAI (GPT-4o)',    hint:'Backup KI für Chat & Rezepte',  link:'https://platform.openai.com' },
+              { key:'anthropic' as const, label:'Anthropic (Claude)', hint:'Teller-Foto, Kühlschrank, Chat', link:'https://console.anthropic.com' },
+              { key:'openai' as const,    label:'OpenAI (GPT-4o)',    hint:'Backup KI für Chat & Rezepte',  link:'https://platform.openai.com' },
             ].map((item)=>(
               <div key={item.key} className="glass p-4 space-y-2">
                 <div className="flex items-center justify-between">
@@ -211,51 +208,6 @@ export default function Profile() {
           </div>
         )}
 
-        {/* Appearance */}
-        {section==='appearance' && (
-          <div className="glass p-5 space-y-4">
-            <p className="label">Dark Mode</p>
-            <div className="space-y-2">
-              {([
-                { id:'dark'  as const, emoji:'🌙', label:'Dunkel',       desc:'Immer dunkler Modus (Standard)' },
-                { id:'light' as const, emoji:'☀️', label:'Hell',         desc:'Immer heller Modus'             },
-                { id:'auto'  as const, emoji:'⚙️', label:'Automatisch',  desc:'Folgt der iPhone-Einstellung'   },
-              ]).map((opt)=>(
-                <button key={opt.id} onClick={()=>setDarkMode(opt.id)}
-                  className="w-full flex items-center gap-3 p-4 rounded-2xl glass-press transition-all text-left"
-                  style={darkMode===opt.id
-                    ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)' }
-                    : { background:'var(--glass)', border:'1px solid var(--glass-border)' }
-                  }>
-                  <span className="text-2xl">{opt.emoji}</span>
-                  <div>
-                    <p className="text-sm font-black" style={{ color:'var(--text-1)' }}>{opt.label}</p>
-                    <p className="text-xs" style={{ color:'var(--text-3)' }}>{opt.desc}</p>
-                  </div>
-                  {darkMode===opt.id && <span className="ml-auto" style={{ color:'var(--gold)' }}>✓</span>}
-                </button>
-              ))}
-            </div>
-            {/* Stats & Friends links */}
-            <div className="space-y-2 pt-2">
-              <p className="label">Weitere Seiten</p>
-              {[
-                { label:'📊 Statistiken', sub:'Gewicht, Charts, Fotos', action:()=>setActiveTab('stats') },
-                { label:'👥 Gruppen & Challenges', sub:'Mit Freunden trainieren', action:()=>setActiveTab('friends') },
-              ].map((item)=>(
-                <button key={item.label} onClick={item.action}
-                  className="w-full glass glass-press p-4 flex items-center gap-3 text-left">
-                  <div className="flex-1" style={{ minWidth:0 }}>
-                    <p className="text-sm font-black" style={{ color:'var(--text-1)' }}>{item.label}</p>
-                    <p className="text-xs" style={{ color:'var(--text-3)' }}>{item.sub}</p>
-                  </div>
-                  <ChevronRight size={15} style={{ color:'var(--text-3)' }}/>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
         {/* Whoop */}
         {section==='whoop' && (
           <div className="space-y-3">
@@ -263,17 +215,17 @@ export default function Profile() {
             <div className="glass p-5">
               <div className="flex items-center gap-3 mb-4">
                 <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0"
-                  style={{ background:'rgba(74,140,92,0.08)', border:'1px solid #333' }}>⌚</div>
+                  style={{ background:'rgba(90,138,106,0.08)', border:'1px solid var(--border)' }}><Watch size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
                 <div>
                   <p className="font-black" style={{ color:'var(--text-1)' }}>Whoop API Verbindung</p>
-                  <p className="text-xs mt-0.5" style={{ color: whoopTokens ? '#10b981' : 'var(--text-3)' }}>
-                    {whoopTokens ? '✅ Verbunden – Daten werden automatisch synchronisiert' : 'Nicht verbunden'}
+                  <p className="text-xs mt-0.5" style={{ color: whoopTokens ? '#5a8a6a' : 'var(--text-3)' }}>
+                    {whoopTokens ? 'Verbunden – Daten werden automatisch synchronisiert' : 'Nicht verbunden'}
                   </p>
                 </div>
               </div>
 
               {whoopSyncError && (
-                <p className="text-xs font-semibold mb-3" style={{ color:'#c97a6a' }}>{whoopSyncError}</p>
+                <p className="text-xs font-semibold mb-3" style={{ color:'#b5655a' }}>{whoopSyncError}</p>
               )}
 
               {whoopTokens ? (
@@ -292,23 +244,23 @@ export default function Profile() {
                     }}
                     disabled={whoopSyncing}
                     className="w-full py-3.5 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 glass-press disabled:opacity-50"
-                    style={{ background:'rgba(16,185,129,0.1)', border:'1px solid rgba(16,185,129,0.25)', color:'#10b981', minHeight:48 }}>
+                    style={{ background:'rgba(90,138,106,0.1)', border:'1px solid rgba(90,138,106,0.25)', color:'#5a8a6a', minHeight:48 }}>
                     {whoopSyncing ? <><Loader size={15} className="animate-spin"/>Synchronisiert…</> : <><RefreshCw size={15}/>Jetzt synchronisieren</>}
                   </button>
 
                   {/* Disconnect */}
                   <button onClick={() => { clearWhoopTokens(); toast.success('Whoop getrennt') }}
                     className="w-full py-3 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 glass-press"
-                    style={{ background:'rgba(239,68,68,0.08)', border:'1px solid rgba(239,68,68,0.2)', color:'#ef4444', minHeight:48 }}>
+                    style={{ background:'rgba(181,101,90,0.08)', border:'1px solid rgba(181,101,90,0.2)', color:'#b5655a', minHeight:48 }}>
                     <Unlink size={15}/>Whoop trennen
                   </button>
                 </div>
               ) : (
                 <div className="space-y-3">
                   {/* Require Client ID + Secret first */}
-                  <div className="rounded-2xl p-3" style={{ background:'rgba(74,140,92,0.06)', border:'1px solid rgba(74,140,92,0.15)' }}>
+                  <div className="rounded-2xl p-3" style={{ background:'rgba(90,138,106,0.06)', border:'1px solid rgba(90,138,106,0.15)' }}>
                     <p className="text-xs font-semibold" style={{ color:'var(--gold)' }}>
-                      💡 Trage zuerst Client ID und Secret ein (unten), dann verbinden.
+                      Trage zuerst Client ID und Secret ein (unten), dann verbinden.
                     </p>
                   </div>
                   <button
@@ -320,7 +272,7 @@ export default function Profile() {
                       window.location.href = url
                     }}
                     className="btn-gold w-full py-4 flex items-center justify-center gap-2 text-sm" style={{ minHeight:52 }}>
-                    ⌚ Mit Whoop verbinden
+                    Mit Whoop verbinden
                   </button>
                 </div>
               )}
@@ -369,10 +321,10 @@ export default function Profile() {
                 <p className="label mb-3">Letzte Sync-Daten · {whoopData.date}</p>
                 <div className="grid grid-cols-4 gap-2">
                   {[
-                    { l:'Recovery', v:`${whoopData.recovery}%`,  c: whoopData.recovery>66?'#10b981':whoopData.recovery>33?'#4a8c5c':'#ef4444' },
-                    { l:'HRV',      v:`${whoopData.hrv}ms`,      c:'#60a5fa' },
-                    { l:'Schlaf',   v:`${whoopData.sleepQuality}%`, c:'#a78bfa' },
-                    { l:'Strain',   v:`${Number(whoopData.strain).toFixed(1)}`, c:'#fb923c' },
+                    { l:'Recovery', v:`${whoopData.recovery}%`,  c: whoopData.recovery>66?'#5a8a6a':whoopData.recovery>33?'#5a8a6a':'#b5655a' },
+                    { l:'HRV',      v:`${whoopData.hrv}ms`,      c:'#6886a3' },
+                    { l:'Schlaf',   v:`${whoopData.sleepQuality}%`, c:'#8b7cb0' },
+                    { l:'Strain',   v:`${Number(whoopData.strain).toFixed(1)}`, c:'#b08a4a' },
                   ].map((item) => (
                     <div key={item.l} className="rounded-2xl py-3 text-center" style={{ background:'#f8faf8', border:'1px solid #e8f0ea' }}>
                       <p className="text-sm font-black" style={{ color:item.c }}>{item.v}</p>
@@ -386,7 +338,7 @@ export default function Profile() {
             {/* ── Fallback: Manual Entry ── */}
             <details className="glass p-4">
               <summary className="text-sm font-bold cursor-pointer" style={{ color:'var(--text-2)' }}>
-                ✏️ Manuell eingeben (ohne API)
+                Manuell eingeben (ohne API)
               </summary>
               <div className="mt-3 grid grid-cols-2 gap-3">
                 {[
@@ -421,13 +373,13 @@ export default function Profile() {
         {/* Reminders */}
         {section==='reminders' && (
           <div className="space-y-3">
-            <div className="glass p-4" style={{ background:'rgba(59,130,246,0.06)', borderColor:'rgba(59,130,246,0.15)' }}>
-              <p className="text-xs font-bold" style={{ color:'var(--text-2)' }}>💡 Benachrichtigungen in Safari erlauben für funktionierende Erinnerungen.</p>
+            <div className="glass p-4" style={{ background:'rgba(104,134,163,0.06)', borderColor:'rgba(104,134,163,0.15)' }}>
+              <p className="text-xs font-bold" style={{ color:'var(--text-2)' }}>Benachrichtigungen in Safari erlauben für funktionierende Erinnerungen.</p>
             </div>
             <div className="glass divide-y" style={{ borderColor:'transparent' }}>
               {reminders.map((r,i)=>(
                 <div key={r.id} className="flex items-center gap-3 px-4 py-4" style={{ borderTop: i>0?'1px solid var(--glass-border)':'none' }}>
-                  <span className="text-xl flex-shrink-0">{i===0?'🌅':i===1?'☀️':'🌙'}</span>
+                  <span className="text-xl flex-shrink-0"><Glyph e={i===0?'🌅':i===1?'☀️':'🌙'} /></span>
                   <div className="flex-1" style={{ minWidth:0 }}>
                     <input type="time" value={r.time}
                       onChange={(e)=>{ const u=[...reminders]; u[i]={...r,time:e.target.value}; setReminders(u) }}
@@ -439,7 +391,7 @@ export default function Profile() {
                       onChange={(e)=>{ const u=[...reminders]; u[i]={...r,enabled:e.target.checked}; setReminders(u) }}
                       className="sr-only peer"/>
                     <div className="w-11 h-6 rounded-full peer transition-all"
-                      style={{ background:r.enabled?'var(--grad-gold)':'rgba(74,140,92,0.1)', position:'relative' }}>
+                      style={{ background:r.enabled?'var(--grad-gold)':'rgba(90,138,106,0.1)', position:'relative' }}>
                       <div style={{ position:'absolute', top:2, left: r.enabled ? 22 : 2, width:20, height:20, background:'#fff', borderRadius:'50%', transition:'left 0.2s ease' }}/>
                     </div>
                   </label>

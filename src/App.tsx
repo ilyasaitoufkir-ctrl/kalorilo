@@ -1,3 +1,4 @@
+import { Salad } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { Toaster } from 'react-hot-toast'
 import { useStore } from './store/useStore'
@@ -31,9 +32,9 @@ function Spinner() {
   return (
     <div className="h-dvh flex items-center justify-center" style={{ background: 'var(--bg)' }}>
       <div className="text-center anim-fade">
-        <div style={{ fontSize: 56, marginBottom: 16 }}>🥗</div>
+        <div style={{ fontSize: 56, marginBottom: 16 }}><Salad size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
         <div className="w-8 h-8 rounded-full border-2 mx-auto"
-          style={{ borderColor: 'rgba(74,140,92,0.3)', borderTopColor: '#4a8c5c', animation: 'spin 0.8s linear infinite' }} />
+          style={{ borderColor: 'rgba(90,138,106,0.3)', borderTopColor: '#5a8a6a', animation: 'spin 0.8s linear infinite' }} />
       </div>
     </div>
   )
@@ -44,7 +45,7 @@ function TabFallback() {
   return (
     <div className="flex items-center justify-center" style={{ height: 'calc(100dvh - 80px)', background: 'var(--bg)' }}>
       <div className="w-6 h-6 rounded-full border-2"
-        style={{ borderColor: 'rgba(74,140,92,0.3)', borderTopColor: '#4a8c5c', animation: 'spin 0.8s linear infinite' }} />
+        style={{ borderColor: 'rgba(90,138,106,0.3)', borderTopColor: '#5a8a6a', animation: 'spin 0.8s linear infinite' }} />
     </div>
   )
 }
@@ -156,11 +157,11 @@ export default function App() {
             borderRadius: '16px',
             background: '#ffffff',
             color: 'var(--text-1)',
-            border: '1px solid rgba(125,184,138,0.2)',
+            border: '1px solid rgba(90,138,106,0.2)',
             fontSize: '14px',
             fontWeight: '600',
             padding: '12px 18px',
-            boxShadow: '0 8px 32px rgba(0,0,0,0.8)',
+            boxShadow: '0 8px 28px -6px rgba(31,58,44,0.25)',
           },
         }}
       />

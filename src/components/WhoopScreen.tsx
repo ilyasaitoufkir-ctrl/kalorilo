@@ -1,5 +1,6 @@
 import { useStore } from '../store/useStore'
-import { ChevronLeft, RefreshCw } from 'lucide-react'
+import Glyph from './Glyph'
+import { ChevronLeft, RefreshCw, Watch } from 'lucide-react'
 import { useState } from 'react'
 import { syncWhoop } from '../lib/whoopSync'
 
@@ -9,8 +10,8 @@ const C = {
   warm:      '#8b7cb0',
   warmLight: '#eeebf5',
   text:      '#1a2e1f',
-  secondary: '#6b8570',
-  tertiary:  '#9db3a2',
+  secondary: '#566d5c',
+  tertiary:  '#788d7f',
   border:    '#e8f0ea',
   bg:        '#f8faf8',
   card:      '#ffffff',
@@ -19,7 +20,7 @@ const C = {
 function recoveryColor(r: number) {
   if (r >= 67) return '#5a8a6a'
   if (r >= 34) return '#8aaa6a'
-  return '#c97a6a'
+  return '#b5655a'
 }
 
 function StatRow({ label, value, unit, sub }: { label: string; value: string | number; unit?: string; sub?: string }) {
@@ -39,8 +40,8 @@ function Section({ title, icon, children }: { title: string; icon: string; child
   return (
     <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: '16px 18px', marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-        <span style={{ fontSize: 16 }}>{icon}</span>
-        <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.07em', textTransform: 'uppercase', color: C.primary }}>{title}</span>
+        <Glyph e={icon} size={17} />
+        <span style={{ fontSize: 15, fontWeight: 600, color: C.text }}>{title}</span>
       </div>
       {children}
     </div>
@@ -69,7 +70,7 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: C.bg }}>
-      <div style={{ maxWidth: 430, margin: '0 auto', padding: '0 16px' }}>
+      <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px' }}>
 
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'max(env(safe-area-inset-top), 52px)', paddingBottom: 20 }}>
@@ -88,7 +89,7 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
         {/* Status */}
         {!whoopTokens ? (
           <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: 20, textAlign: 'center', marginBottom: 16 }}>
-            <p style={{ fontSize: 32, marginBottom: 8 }}>⌚</p>
+            <p style={{ fontSize: 32, marginBottom: 8 }}><Watch size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></p>
             <p style={{ color: C.text, fontSize: 15, fontWeight: 500, marginBottom: 4 }}>Kein WHOOP verbunden</p>
             <p style={{ color: C.secondary, fontSize: 13 }}>Verbinde WHOOP unter Profil → Whoop</p>
           </div>
@@ -99,7 +100,7 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
         ) : null}
 
         {syncError && (
-          <p style={{ color: '#c97a6a', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{syncError}</p>
+          <p style={{ color: '#b5655a', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>{syncError}</p>
         )}
 
         {whoopData && (
@@ -158,7 +159,7 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
                 </div>
                 {whoopData.strain > 0 && (
                   <div style={{ height: 6, background: C.light, borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${(whoopData.strain / 21) * 100}%`, background: whoopData.strain > 14 ? C.warm : whoopData.strain > 8 ? '#c4a06a' : C.primary, borderRadius: 3, transition: 'width 1s ease' }} />
+                    <div style={{ height: '100%', width: `${(whoopData.strain / 21) * 100}%`, background: whoopData.strain > 14 ? C.warm : whoopData.strain > 8 ? '#b08a4a' : C.primary, borderRadius: 3, transition: 'width 1s ease' }} />
                   </div>
                 )}
                 <p style={{ color: C.secondary, fontSize: 12, marginTop: 6 }}>

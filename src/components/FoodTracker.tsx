@@ -1,9 +1,10 @@
 import { useState, useMemo } from 'react'
 import { createPortal } from 'react-dom'
-import { Search, Camera, Trash2, X, ScanLine, PenLine, Plus, ArrowLeft, Mic, Loader, ChevronRight, History } from 'lucide-react'
+import { Search, Camera, Trash2, X, ScanLine, PenLine, Plus, ArrowLeft, Mic, Loader, ChevronRight, History, CircleCheck, CircleX } from 'lucide-react'
 import { useStore } from '../store/useStore'
+import Glyph from './Glyph'
 import { ALL_FOODS, FOOD_CATEGORIES, BRANDED_PRODUCTS, searchFoods, calculateMacros } from '../data/foodDatabase'
-import { formatDate, uid } from '../utils/calculations'
+import { formatDate, getMacroTargets, uid } from '../utils/calculations'
 import { fetchByBarcode, searchUSDA, getAINutrients } from '../utils/api'
 
 import VoiceInput from './VoiceInput'
@@ -190,7 +191,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
   const categoryFoods = ALL_FOODS.filter((f) => f.category === activeCategory)
 
-  const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(74,140,92,0.1)', borderRadius: 16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
+  const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', borderRadius: 16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
   const btnStyle   = { minHeight: 50 } as const
 
   // Portal, sonst liegt die Navigation über den Buttons am unteren Rand
@@ -217,7 +218,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
     <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0" />
-      <div className="sheet-bg relative w-full max-w-[430px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
+      <div className="sheet-bg relative w-full max-w-[480px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
         onClick={(e) => e.stopPropagation()}>
         <div className="flex justify-center pt-3 pb-1 flex-shrink-0"><div className="sheet-handle"/></div>
 
@@ -230,7 +231,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
             </button>
           )}
           <h2 className="flex-1 text-lg font-black" style={{ color:'var(--text-1)' }}>
-            {{ main:'Essen hinzufügen', search:'Suchen', barcode:'Barcode', manual:'Manuell', photo:'📸 KI-Analyse', recent:'Zuletzt gescannt', meal:'Portion wählen' }[view]}
+            {{ main:'Essen hinzufügen', search:'Suchen', barcode:'Barcode', manual:'Manuell', photo:'KI-Analyse', recent:'Zuletzt gescannt', meal:'Portion wählen' }[view]}
           </h2>
           <button onClick={onClose} className="glass-sm glass-press w-10 h-10 flex items-center justify-center flex-shrink-0">
             <X size={17} style={{ color:'var(--text-2)' }} />
@@ -246,7 +247,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
                 <button key={m.id} onClick={() => setMealType(m.id)}
                   className="flex-1 py-2.5 rounded-2xl text-xs font-bold glass-press truncate"
                   style={mealType===m.id
-                    ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)', color:'var(--gold)' }
+                    ? { background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.25)', color:'var(--gold)' }
                     : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-2)' }
                   }>{m.label}</button>
               ))}
@@ -259,13 +260,13 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
               {/* Voice banner */}
               <button onClick={() => (setView as any)('voice')}
                 className="w-full p-4 rounded-3xl flex items-center gap-3 overflow-hidden relative glass-press"
-                style={{ background:'linear-gradient(135deg,rgba(74,140,92,0.15),rgba(59,130,246,0.15))', border:'1px solid rgba(74,140,92,0.18)' }}>
+                style={{ background:'linear-gradient(135deg,rgba(90,138,106,0.15),rgba(104,134,163,0.15))', border:'1px solid rgba(90,138,106,0.18)' }}>
                 <div className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-                  style={{ background:'rgba(74,140,92,0.15)' }}>
+                  style={{ background:'rgba(90,138,106,0.15)' }}>
                   <Mic size={22} style={{ color:'var(--gold)' }} />
                 </div>
                 <div style={{ minWidth:0 }}>
-                  <p className="font-black text-sm text-left" style={{ color:'var(--text-1)' }}>🎤 Spracheingabe</p>
+                  <p className="font-black text-sm text-left" style={{ color:'var(--text-1)' }}>Spracheingabe</p>
                   <p className="text-xs text-left" style={{ color:'var(--text-3)' }}>„Ich habe Hähnchen gegessen…"</p>
                 </div>
               </button>
@@ -287,10 +288,10 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
               {/* Options */}
               {[
-                { icon:Search,   label:'Lebensmittel suchen',  sub:'100+ Einträge + Marken',            action:()=>setView('search'),             color:'#3b82f6' },
-                { icon:ScanLine, label:'Barcode-Kamera',        sub:'Kamera öffnet sich direkt',          action:()=>setShowCameraScanner(true),    color:'#10b981' },
-                { icon:Camera,   label:'KI-Teller-Foto',        sub:'Claude AI analysiert genau',         action:()=>setShowPhotoScanner(true),     color:'#8b5cf6' },
-                { icon:PenLine,  label:'Manuell eintragen',     sub:'Eigene Kalorien & Makros',           action:()=>setView('manual'),             color:'#4a8c5c' },
+                { icon:Search,   label:'Lebensmittel suchen',  sub:'100+ Einträge + Marken',            action:()=>setView('search'),             color:'#6886a3' },
+                { icon:ScanLine, label:'Barcode-Kamera',        sub:'Kamera öffnet sich direkt',          action:()=>setShowCameraScanner(true),    color:'#5a8a6a' },
+                { icon:Camera,   label:'KI-Teller-Foto',        sub:'Claude AI analysiert genau',         action:()=>setShowPhotoScanner(true),     color:'#8b7cb0' },
+                { icon:PenLine,  label:'Manuell eintragen',     sub:'Eigene Kalorien & Makros',           action:()=>setView('manual'),             color:'#5a8a6a' },
               ].map((opt) => (
                 <button key={opt.label} onClick={opt.action} style={btnStyle}
                   className="w-full glass glass-press p-4 flex items-center gap-4 text-left">
@@ -308,7 +309,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
               {/* Quick brands */}
               <div className="glass p-4">
-                <p className="label mb-3">⭐ Schnellauswahl</p>
+                <p className="label mb-3">Schnellauswahl</p>
                 <div className="space-y-2">
                   {BRANDED_PRODUCTS.slice(0,5).map((f) => (
                     <button key={f.id} onClick={() => { pick(f); setView('search') }}
@@ -381,7 +382,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
                       <button key={cat} onClick={() => setActiveCategory(cat)}
                         className="flex-shrink-0 glass-press rounded-2xl px-3 py-2 text-xs font-bold whitespace-nowrap transition-all"
                         style={activeCategory===cat
-                          ? { background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.25)', color:'var(--gold)' }
+                          ? { background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.25)', color:'var(--gold)' }
                           : { background:'var(--glass)', border:'1px solid var(--glass-border)', color:'var(--text-2)' }
                         }>{cat}</button>
                     ))}
@@ -423,7 +424,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
           {/* Amount picker */}
           {view === 'search' && selected && macro && (
             <div className="space-y-4">
-              <div className="glass p-4" style={{ background:'rgba(245,158,11,0.05)', borderColor:'rgba(74,140,92,0.15)' }}>
+              <div className="glass p-4" style={{ background:'rgba(176,138,74,0.05)', borderColor:'rgba(90,138,106,0.15)' }}>
                 <p className="font-black" style={{ color:'var(--text-1)' }}>{selected.name}</p>
                 {selected.brand && <p className="text-xs mt-0.5" style={{ color:'var(--gold)' }}>{selected.brand}</p>}
                 <div className="grid grid-cols-4 gap-2 mt-3">
@@ -460,8 +461,8 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
               {/* Camera scan button */}
               <button onClick={() => setShowCameraScanner(true)}
                 className="w-full py-5 rounded-3xl flex items-center justify-center gap-3 glass-press"
-                style={{ background:'rgba(16,185,129,0.1)', border:'2px solid rgba(16,185,129,0.3)' }}>
-                <ScanLine size={28} style={{ color:'#10b981' }}/>
+                style={{ background:'rgba(90,138,106,0.1)', border:'2px solid rgba(90,138,106,0.3)' }}>
+                <ScanLine size={28} style={{ color:'#5a8a6a' }}/>
                 <div className="text-left">
                   <p className="font-black text-sm" style={{ color:'var(--text-1)' }}>Kamera-Scanner öffnen</p>
                   <p className="text-xs" style={{ color:'var(--text-3)' }}>Halte Barcode vor die Kamera</p>
@@ -471,7 +472,7 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
               {/* Status indicator */}
               {loading && (
                 <div className="flex items-center justify-center gap-2 py-2">
-                  <Loader size={16} className="animate-spin" style={{ color:'#10b981' }}/>
+                  <Loader size={16} className="animate-spin" style={{ color:'#5a8a6a' }}/>
                   <span className="text-sm" style={{ color:'var(--text-2)' }}>Produkt wird gesucht…</span>
                 </div>
               )}
@@ -494,9 +495,9 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
               {/* Found */}
               {barcodeStatus==='found' && selected && macro && (
-                <div className="glass p-4 space-y-3" style={{ background:'rgba(16,185,129,0.06)', borderColor:'rgba(16,185,129,0.2)' }}>
+                <div className="glass p-4 space-y-3" style={{ background:'rgba(90,138,106,0.06)', borderColor:'rgba(90,138,106,0.2)' }}>
                   <div className="flex items-center gap-2">
-                    <span className="text-lg">✅</span>
+                    <span className="text-lg"><CircleCheck size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span>
                     <p className="font-black" style={{ color:'var(--text-1)' }}>{selected.name}</p>
                   </div>
                   {selected.brand && <p className="text-xs" style={{ color:'var(--gold)' }}>{selected.brand}</p>}
@@ -512,9 +513,9 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 
               {/* Not found – AI fallback */}
               {barcodeStatus==='notfound' && !selected && (
-                <div className="glass p-4 space-y-3" style={{ background:'rgba(239,68,68,0.06)', borderColor:'rgba(239,68,68,0.15)' }}>
+                <div className="glass p-4 space-y-3" style={{ background:'rgba(181,101,90,0.06)', borderColor:'rgba(181,101,90,0.15)' }}>
                   <div className="flex items-center gap-2">
-                    <span>❌</span>
+                    <span><CircleX size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span>
                     <p className="text-sm font-bold" style={{ color:'var(--text-1)' }}>Produkt nicht gefunden</p>
                   </div>
                   <p className="text-xs" style={{ color:'var(--text-3)' }}>
@@ -528,14 +529,14 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
                     <button onClick={handleAISuggestNutrients}
                       disabled={loading||!productNameSuggestion.trim()||!apiKeys.anthropic}
                       className="btn-gold px-4 text-xs disabled:opacity-40" style={btnStyle}>
-                      {loading ? <Loader size={14} className="animate-spin"/> : '🤖 KI'}
+                      {loading ? <Loader size={14} className="animate-spin"/> : 'KI'}
                     </button>
                   </div>
-                  {!apiKeys.anthropic && <p className="text-xs" style={{ color:'#ef4444' }}>⚠️ API Key für KI-Vorschläge fehlt</p>}
+                  {!apiKeys.anthropic && <p className="text-xs" style={{ color:'#b5655a' }}>API Key für KI-Vorschläge fehlt</p>}
                   <button onClick={() => setView('manual')}
                     className="w-full py-2.5 rounded-2xl text-sm font-bold glass-press"
                     style={{ color:'var(--text-2)', background:'var(--glass)', border:'1px solid var(--glass-border)' }}>
-                    ✏️ Manuell eingeben
+                    Manuell eingeben
                   </button>
                 </div>
               )}
@@ -573,12 +574,11 @@ function AddSheet({ mealType: initialMeal, initialView = 'main', onClose }: { me
 // ── Main FoodTracker ───────────────────────────────────────────────────────
 export default function FoodTracker() {
   const [addingMeal, setAddingMeal]       = useState<MealType|null>(null)
-  const [expandedMeal, setExpandedMeal]   = useState<MealType>('breakfast')
+  const [expandedMeal, setExpandedMeal]   = useState<MealType|null>('breakfast')
   const [showMenuScanner, setShowMenuScanner] = useState(false)
   const [showRecent, setShowRecent] = useState(false)
   const allFoodLogs   = useStore((s) => s.foodLogs)
   const removeFoodLog = useStore((s) => s.removeFoodLog)
-  const profile       = useStore((s) => s.profile)
   const getDailyCalorieTarget = useStore((s) => s.getDailyCalorieTarget)
 
   const foodLogs   = useMemo(()=>allFoodLogs.filter((l)=>l.date===today),[allFoodLogs])
@@ -588,7 +588,8 @@ export default function FoodTracker() {
   const totalFat   = useMemo(()=>foodLogs.reduce((s,f)=>s+(f.macros?.fat??0),0),[foodLogs])
 
   const calorieTarget   = getDailyCalorieTarget()
-  const proteinTarget   = profile ? Math.round(Number(profile.weight) * 1.6) : 120
+  const proteinTarget   = useStore((s) => s.getProteinTarget())
+  const macroT          = getMacroTargets(calorieTarget, proteinTarget)
   const remainingCals   = Math.round(calorieTarget - totalCals)
   const remainingProt   = Math.round(proteinTarget - totalProt)
 
@@ -596,13 +597,16 @@ export default function FoodTracker() {
     <div className="h-dvh overflow-y-auto overflow-x-hidden pb-nav anim-fade" style={{ background:'var(--bg)' }}>
       {/* Header */}
       <div className="pt-safe px-5 pb-5" style={{ background:'var(--bg)', borderBottom:'1px solid #e8f0ea' }}>
-        <h1 className="text-2xl font-black mb-1" style={{ color:'var(--text-1)' }}>Essen tracken</h1>
-        <p className="text-sm mb-4" style={{ color:'var(--text-3)' }}>Heute: {Math.round(totalCals)} kcal</p>
+        <h1 className="text-2xl font-black mb-1" style={{ color:'var(--text-1)' }}>Essen</h1>
+        <p className="text-sm mb-4" style={{ color:'var(--text-3)' }}>{Math.round(totalCals).toLocaleString('de')} von {calorieTarget.toLocaleString('de')} kcal</p>
         <div className="flex gap-2 mb-3">
-          {[{ l:'Eiweiß',c:'#3b82f6',v:Math.round(totalProt)},{l:'Kohlenhydrate',c:'#4a8c5c',v:Math.round(totalCarbs)},{l:'Fett',c:'#ef4444',v:Math.round(totalFat)}].map((m)=>(
-            <div key={m.l} className="flex-1 glass-sm py-2.5 text-center" style={{ minWidth:0 }}>
-              <p className="text-base font-black" style={{ color:m.c }}>{m.v}g</p>
-              <p className="text-[10px]" style={{ color:'var(--text-3)' }}>{m.l}</p>
+          {[{ l:'Protein', v:totalProt, max:macroT.protein },{ l:'Kohlenhydrate', v:totalCarbs, max:macroT.carbs },{ l:'Fett', v:totalFat, max:macroT.fat }].map((m)=>(
+            <div key={m.l} className="flex-1 glass-sm px-3 py-2.5" style={{ minWidth:0 }}>
+              <p className="text-xs truncate" style={{ color:'var(--text-2)' }}>{m.l}</p>
+              <p className="text-base font-semibold" style={{ color:'var(--text-1)' }}>{Math.round(m.v)}<span className="text-xs font-normal" style={{ color:'var(--text-3)' }}> / {m.max} g</span></p>
+              <div style={{ height:3, borderRadius:2, background:'var(--primary-light)', marginTop:6, overflow:'hidden' }}>
+                <div style={{ height:'100%', width:`${Math.min(100, m.max ? m.v/m.max*100 : 0)}%`, background:'var(--primary)' }} />
+              </div>
             </div>
           ))}
         </div>
@@ -610,14 +614,14 @@ export default function FoodTracker() {
           <button
             onClick={() => setShowMenuScanner(true)}
             className="flex-1 flex items-center justify-center gap-2 rounded-2xl font-bold text-sm"
-            style={{ height: 50, background: 'rgba(139,92,246,0.1)', border: '1px solid rgba(139,92,246,0.25)', color: '#8b5cf6' }}
+            style={{ height: 48, background: '#fff', border: '1px solid var(--border)', color: 'var(--text-1)', whiteSpace: 'nowrap' }}
           >
-            <span>📸</span> Menü scannen
+            <span><Camera size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span> Menü scannen
           </button>
           <button
             onClick={() => setShowRecent(true)}
             className="flex-1 flex items-center justify-center gap-2 rounded-2xl font-bold text-sm"
-            style={{ height: 50, background: 'var(--gold-dim)', border: '1px solid rgba(74,140,92,0.25)', color: 'var(--gold)', whiteSpace: 'nowrap' }}
+            style={{ height: 48, background: '#fff', border: '1px solid var(--border)', color: 'var(--text-1)', whiteSpace: 'nowrap' }}
           >
             <History size={16} /> Zuletzt gescannt
           </button>
@@ -632,15 +636,15 @@ export default function FoodTracker() {
           return (
             <div key={meal.id} className="glass overflow-hidden">
               <button className="w-full flex items-center gap-3 p-4 glass-press"
-                onClick={()=>setExpandedMeal(open?'breakfast':meal.id)}>
-                <span className="text-2xl flex-shrink-0">{meal.emoji}</span>
+                onClick={()=>setExpandedMeal(open?null:meal.id)}>
+                <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background:'var(--primary-light)' }}><Glyph e={meal.emoji} /></span>
                 <div className="flex-1 text-left" style={{ minWidth:0 }}>
                   <p className="text-sm font-black" style={{ color:'var(--text-1)' }}>{meal.label}</p>
-                  <p className="text-xs" style={{ color:'var(--text-3)' }}>{logs.length} Einträge · {Math.round(cals)} kcal</p>
+                  <p className="text-xs" style={{ color:'var(--text-3)' }}>{logs.length ? `${logs.length} ${logs.length===1?'Eintrag':'Einträge'}, ${Math.round(cals)} kcal` : 'Noch nichts eingetragen'}</p>
                 </div>
                 <button onClick={(e)=>{ e.stopPropagation(); setAddingMeal(meal.id) }}
                   className="w-9 h-9 rounded-2xl flex items-center justify-center flex-shrink-0"
-                  style={{ background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.18)' }}>
+                  style={{ background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.18)' }}>
                   <Plus size={17} style={{ color:'var(--gold)' }} />
                 </button>
               </button>
@@ -650,7 +654,7 @@ export default function FoodTracker() {
                     <div key={log.id} className="flex items-center gap-3 py-2">
                       <div className="flex-1" style={{ minWidth:0 }}>
                         <p className="text-sm font-semibold truncate" style={{ color:'var(--text-1)' }}>{log.foodItem.name}</p>
-                        <p className="text-xs" style={{ color:'var(--text-3)' }}>{log.amount}g{log.aiEstimated?' · 🤖':''}</p>
+                        <p className="text-xs" style={{ color:'var(--text-3)' }}>{log.amount}g{log.aiEstimated?' ·':''}</p>
                       </div>
                       <p className="text-sm font-black flex-shrink-0 mr-2" style={{ color:'var(--gold)' }}>{log.macros.calories} kcal</p>
                       <button onClick={()=>removeFoodLog(log.id)} className="glass-press p-1 flex-shrink-0">
@@ -662,7 +666,7 @@ export default function FoodTracker() {
                       <p className="text-sm mb-2" style={{ color:'var(--text-3)' }}>Noch nichts</p>
                       <button onClick={()=>setAddingMeal(meal.id)}
                         className="text-sm font-bold px-4 py-2 rounded-2xl glass-press"
-                        style={{ color:'var(--gold)', background:'var(--gold-dim)', border:'1px solid rgba(74,140,92,0.18)' }}>
+                        style={{ color:'var(--gold)', background:'var(--gold-dim)', border:'1px solid rgba(90,138,106,0.18)' }}>
                         + Hinzufügen
                       </button>
                     </div>

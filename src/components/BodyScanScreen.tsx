@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
-import { Camera, ChevronLeft, X, Loader, Check, ChevronRight, Trash2 } from 'lucide-react'
+import { Camera, ChevronLeft, X, Loader, Check, ChevronRight, Trash2, Dumbbell } from 'lucide-react'
 import { useStore } from '../store/useStore'
+import Glyph from './Glyph'
 import { analyzeBodyPhoto } from '../utils/api'
 import { imageToBase64, imageFileToDataUrl, uid } from '../utils/calculations'
 import type { BodyAnalysis } from '../types'
@@ -25,11 +26,11 @@ function ScoreBar({ value, color }: { value: number; color: string }) {
 
 function BodyTypeTag({ type }: { type: string }) {
   const colors: Record<string, string> = {
-    Ektomorph: '#60a5fa',
-    Mesomorph: '#4a8c5c',
-    Endomorph: '#f59e0b',
+    Ektomorph: '#6886a3',
+    Mesomorph: '#5a8a6a',
+    Endomorph: '#b08a4a',
   }
-  const color = colors[type] ?? '#7db88a'
+  const color = colors[type] ?? '#5a8a6a'
   return (
     <span style={{
       background: `${color}22`,
@@ -41,7 +42,7 @@ function BodyTypeTag({ type }: { type: string }) {
 }
 
 function ResultCard({ analysis, photo, weight, date }: { analysis: BodyAnalysis; photo?: string; weight?: number; date?: string }) {
-  const muscleColor = analysis.muscleScore >= 8 ? '#10b981' : analysis.muscleScore >= 6 ? '#22c55e' : analysis.muscleScore >= 4 ? '#f59e0b' : '#ef4444'
+  const muscleColor = analysis.muscleScore >= 8 ? '#5a8a6a' : analysis.muscleScore >= 6 ? '#5a8a6a' : analysis.muscleScore >= 4 ? '#b08a4a' : '#b5655a'
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -68,11 +69,11 @@ function ResultCard({ analysis, photo, weight, date }: { analysis: BodyAnalysis;
 
       {/* Strengths */}
       {analysis.strengths.length > 0 && (
-        <div style={{ background: '#e8f2ec', border: '1px solid rgba(74,140,92,0.25)', borderRadius: 14, padding: '12px 14px' }}>
-          <div style={{ color: '#7db88a', fontSize: 11, fontWeight: 700, marginBottom: 6 }}>💪 STÄRKEN</div>
+        <div style={{ background: '#e8f2ec', border: '1px solid rgba(90,138,106,0.25)', borderRadius: 14, padding: '12px 14px' }}>
+          <div style={{ color: '#5a8a6a', fontSize: 11, fontWeight: 700, marginBottom: 6 }}>STÄRKEN</div>
           {analysis.strengths.map((s, i) => (
             <div key={i} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, display: 'flex', gap: 6, marginBottom: 3 }}>
-              <span style={{ color: '#4a8c5c' }}>✓</span> {s}
+              <span style={{ color: '#5a8a6a' }}>✓</span> {s}
             </div>
           ))}
         </div>
@@ -80,11 +81,11 @@ function ResultCard({ analysis, photo, weight, date }: { analysis: BodyAnalysis;
 
       {/* Improvements */}
       {analysis.improvements.length > 0 && (
-        <div style={{ background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.2)', borderRadius: 14, padding: '12px 14px' }}>
-          <div style={{ color: '#f59e0b', fontSize: 11, fontWeight: 700, marginBottom: 6 }}>🎯 VERBESSERUNGSBEREICHE</div>
+        <div style={{ background: 'rgba(176,138,74,0.08)', border: '1px solid rgba(176,138,74,0.2)', borderRadius: 14, padding: '12px 14px' }}>
+          <div style={{ color: '#b08a4a', fontSize: 11, fontWeight: 700, marginBottom: 6 }}>VERBESSERUNGSBEREICHE</div>
           {analysis.improvements.map((s, i) => (
             <div key={i} style={{ color: 'rgba(255,255,255,0.8)', fontSize: 13, display: 'flex', gap: 6, marginBottom: 3 }}>
-              <span style={{ color: '#f59e0b' }}>→</span> {s}
+              <span style={{ color: '#b08a4a' }}>→</span> {s}
             </div>
           ))}
         </div>
@@ -92,8 +93,8 @@ function ResultCard({ analysis, photo, weight, date }: { analysis: BodyAnalysis;
 
       {/* Recommendation */}
       {analysis.recommendation && (
-        <div style={{ background: 'rgba(96,165,250,0.08)', border: '1px solid rgba(96,165,250,0.2)', borderRadius: 14, padding: '12px 14px' }}>
-          <div style={{ color: '#60a5fa', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>💡 EMPFEHLUNG</div>
+        <div style={{ background: 'rgba(104,134,163,0.08)', border: '1px solid rgba(104,134,163,0.2)', borderRadius: 14, padding: '12px 14px' }}>
+          <div style={{ color: '#6886a3', fontSize: 11, fontWeight: 700, marginBottom: 4 }}>EMPFEHLUNG</div>
           <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13, lineHeight: 1.5, margin: 0 }}>{analysis.recommendation}</p>
         </div>
       )}
@@ -154,7 +155,7 @@ export default function BodyScanScreen({ onClose }: Props) {
       weight: profile?.weight,
       analysis,
     })
-    toast.success('Scan gespeichert! 📸')
+    toast.success('Scan gespeichert!')
     setStep('timeline')
   }
 
@@ -165,7 +166,7 @@ export default function BodyScanScreen({ onClose }: Props) {
         <button onClick={onClose} style={{ background: '#f0f4f1', border: 'none', borderRadius: 12, padding: 10, cursor: 'pointer' }}>
           <ChevronLeft size={20} color="#fff" />
         </button>
-        <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Körper Scan 📸</h1>
+        <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Körper Scan</h1>
       </div>
 
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 20px 20px', display: 'flex', flexDirection: 'column', gap: 20 }}>
@@ -173,11 +174,11 @@ export default function BodyScanScreen({ onClose }: Props) {
         <div style={{ textAlign: 'center', padding: '24px 0 8px' }}>
           <div style={{
             width: 100, height: 100, borderRadius: 30, margin: '0 auto 16px',
-            background: 'linear-gradient(135deg, #4a8c5c, #2d5c3a)',
+            background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            boxShadow: '0 8px 40px rgba(74,140,92,0.4)',
+            boxShadow: '0 8px 40px rgba(90,138,106,0.4)',
           }}>
-            <span style={{ fontSize: 48 }}>🏋️</span>
+            <span style={{ fontSize: 48 }}><Dumbbell size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span>
           </div>
           <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14, margin: 0, lineHeight: 1.5 }}>
             KI analysiert dein Körperfoto und schätzt<br />Körperfett, Muskelverteilung & Body Type
@@ -195,16 +196,16 @@ export default function BodyScanScreen({ onClose }: Props) {
             { icon: '🧍', text: 'Frontal oder seitlich stehen' },
           ].map(({ icon, text }) => (
             <div key={text} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 22, width: 32, flexShrink: 0 }}>{icon}</span>
+              <span style={{ fontSize: 22, width: 32, flexShrink: 0 }}><Glyph e={icon} /></span>
               <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: 14 }}>{text}</span>
             </div>
           ))}
         </div>
 
         {/* Disclaimer */}
-        <div style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.18)', borderRadius: 14, padding: '12px 14px' }}>
-          <p style={{ color: 'rgba(245,158,11,0.9)', fontSize: 12, margin: 0, lineHeight: 1.5 }}>
-            ⚠️ Alle Ergebnisse sind visuelle Schätzungen der KI und kein medizinischer Rat.
+        <div style={{ background: 'rgba(176,138,74,0.06)', border: '1px solid rgba(176,138,74,0.18)', borderRadius: 14, padding: '12px 14px' }}>
+          <p style={{ color: 'rgba(176,138,74,0.9)', fontSize: 12, margin: 0, lineHeight: 1.5 }}>
+            Alle Ergebnisse sind visuelle Schätzungen der KI und kein medizinischer Rat.
           </p>
         </div>
 
@@ -213,9 +214,9 @@ export default function BodyScanScreen({ onClose }: Props) {
           onClick={() => setStep('capture')}
           style={{
             padding: '16px', borderRadius: 18, border: 'none',
-            background: 'linear-gradient(135deg, #4a8c5c, #2d5c3a)',
+            background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)',
             color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer',
-            boxShadow: '0 4px 20px rgba(74,140,92,0.4)',
+            boxShadow: '0 4px 20px rgba(90,138,106,0.4)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
           }}
         >
@@ -229,11 +230,11 @@ export default function BodyScanScreen({ onClose }: Props) {
             style={{
               padding: '14px', borderRadius: 16, border: '1px solid #d0e0d4',
               background: 'rgba(255,255,255,0.04)',
-              color: '#7db88a', fontWeight: 700, fontSize: 14, cursor: 'pointer',
+              color: '#5a8a6a', fontWeight: 700, fontSize: 14, cursor: 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
             }}
           >
-            📅 Meine {beforeAfterPhotos.length} gespeicherten Scans
+            Meine {beforeAfterPhotos.length} gespeicherten Scans
           </button>
         )}
       </div>
@@ -243,7 +244,7 @@ export default function BodyScanScreen({ onClose }: Props) {
   // ── CAPTURE ───────────────────────────────────────────────────────────────
   if (step === 'capture') return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(26,46,31,0.4)', backdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
-      <div style={{ width: 88, height: 88, borderRadius: 26, background: 'linear-gradient(135deg, #4a8c5c, #2d5c3a)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 32px rgba(74,140,92,0.4)' }}>
+      <div style={{ width: 88, height: 88, borderRadius: 26, background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 32px rgba(90,138,106,0.4)' }}>
         <Camera size={40} color="#fff" />
       </div>
       <div style={{ textAlign: 'center' }}>
@@ -254,7 +255,7 @@ export default function BodyScanScreen({ onClose }: Props) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 320 }}>
         <button
           onClick={() => fileRef.current?.click()}
-          style={{ padding: '16px 24px', borderRadius: 18, border: 'none', background: 'linear-gradient(135deg, #4a8c5c, #2d5c3a)', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer', boxShadow: '0 4px 20px rgba(74,140,92,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}
+          style={{ padding: '16px 24px', borderRadius: 18, border: 'none', background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)', color: '#fff', fontWeight: 800, fontSize: 16, cursor: 'pointer', boxShadow: '0 4px 20px rgba(90,138,106,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}
         >
           <Camera size={20} /> Kamera öffnen
         </button>
@@ -287,7 +288,7 @@ export default function BodyScanScreen({ onClose }: Props) {
           <img src={`data:image/jpeg;base64,${preview}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
         </div>
       )}
-      <Loader size={44} color="#4a8c5c" style={{ animation: 'spin 1s linear infinite' }} />
+      <Loader size={44} color="#5a8a6a" style={{ animation: 'spin 1s linear infinite' }} />
       <div style={{ textAlign: 'center' }}>
         <p style={{ color: '#1a2e1f', fontSize: 18, fontWeight: 800, margin: '0 0 6px' }}>KI analysiert dein Foto…</p>
         <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: 13, margin: 0 }}>Körperfett · Muskelverteilung · Body Type</p>
@@ -300,7 +301,7 @@ export default function BodyScanScreen({ onClose }: Props) {
   if (step === 'result' && analysis) return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'max(env(safe-area-inset-top),20px) 20px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Ergebnis 🎯</h1>
+        <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Ergebnis</h1>
         <button onClick={onClose} style={{ background: '#f0f4f1', border: 'none', borderRadius: 12, padding: 10, cursor: 'pointer' }}>
           <X size={18} color="rgba(255,255,255,0.6)" />
         </button>
@@ -319,7 +320,7 @@ export default function BodyScanScreen({ onClose }: Props) {
         </button>
         <button
           onClick={handleSave}
-          style={{ flex: 1, padding: '14px 20px', borderRadius: 16, border: 'none', background: 'linear-gradient(135deg, #4a8c5c, #2d5c3a)', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 20px rgba(74,140,92,0.4)' }}
+          style={{ flex: 1, padding: '14px 20px', borderRadius: 16, border: 'none', background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)', color: '#fff', fontWeight: 800, fontSize: 15, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, boxShadow: '0 4px 20px rgba(90,138,106,0.4)' }}
         >
           <Check size={20} /> Speichern <ChevronRight size={16} />
         </button>
@@ -338,10 +339,10 @@ export default function BodyScanScreen({ onClose }: Props) {
         <button onClick={onClose} style={{ background: '#f0f4f1', border: 'none', borderRadius: 12, padding: 10, cursor: 'pointer' }}>
           <X size={18} color="#fff" />
         </button>
-        <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Verlauf 📅</h1>
+        <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Verlauf</h1>
         <button
           onClick={() => setStep('instructions')}
-          style={{ marginLeft: 'auto', background: 'linear-gradient(135deg, #4a8c5c, #2d5c3a)', border: 'none', borderRadius: 12, padding: '8px 14px', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+          style={{ marginLeft: 'auto', background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)', border: 'none', borderRadius: 12, padding: '8px 14px', color: '#fff', fontWeight: 700, fontSize: 13, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
         >
           <Camera size={14} /> Neuer Scan
         </button>
@@ -350,7 +351,7 @@ export default function BodyScanScreen({ onClose }: Props) {
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 16px max(env(safe-area-inset-bottom),24px)' }}>
         {sorted.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '60px 24px', color: 'rgba(255,255,255,0.4)' }}>
-            <div style={{ fontSize: 56, marginBottom: 16 }}>📸</div>
+            <div style={{ fontSize: 56, marginBottom: 16 }}><Camera size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
             <p style={{ fontSize: 15, fontWeight: 600 }}>Noch kein Scan gespeichert</p>
             <p style={{ fontSize: 13 }}>Mach deinen ersten Körper-Scan!</p>
           </div>
@@ -372,7 +373,7 @@ export default function BodyScanScreen({ onClose }: Props) {
                       </div>
                       {p.analysis && (
                         <div style={{ textAlign: 'center', marginTop: 4 }}>
-                          <span style={{ color: '#7db88a', fontSize: 13, fontWeight: 800 }}>{p.analysis.bodyFatRange}</span>
+                          <span style={{ color: '#5a8a6a', fontSize: 13, fontWeight: 800 }}>{p.analysis.bodyFatRange}</span>
                         </div>
                       )}
                     </div>
@@ -380,8 +381,8 @@ export default function BodyScanScreen({ onClose }: Props) {
                 </div>
                 {first?.analysis && last?.analysis && first.date !== last.date && (
                   <div style={{ marginTop: 12, padding: '10px 12px', background: '#e8f2ec', borderRadius: 12, textAlign: 'center' }}>
-                    <span style={{ color: '#7db88a', fontSize: 13, fontWeight: 700 }}>
-                      📈 Fortschritt seit {new Date(first.date).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}
+                    <span style={{ color: '#5a8a6a', fontSize: 13, fontWeight: 700 }}>
+                      Fortschritt seit {new Date(first.date).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })}
                     </span>
                   </div>
                 )}
@@ -396,7 +397,7 @@ export default function BodyScanScreen({ onClose }: Props) {
                   <span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>
                     {new Date(photo.date).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' })}
                   </span>
-                  <button onClick={() => removeBeforeAfterPhoto(photo.id)} style={{ background: 'rgba(239,68,68,0.12)', border: 'none', borderRadius: 8, padding: '6px 8px', cursor: 'pointer', color: '#ef4444' }}>
+                  <button onClick={() => removeBeforeAfterPhoto(photo.id)} style={{ background: 'rgba(181,101,90,0.12)', border: 'none', borderRadius: 8, padding: '6px 8px', cursor: 'pointer', color: '#b5655a' }}>
                     <Trash2 size={14} />
                   </button>
                 </div>

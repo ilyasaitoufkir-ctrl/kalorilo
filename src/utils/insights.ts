@@ -17,22 +17,22 @@ export function generateEnergyPlan(whoopData: WhoopData | null): EnergyBlock[] {
 
   return [
     {
-      time: '07–09', icon: '🌅', color: '#f59e0b',
+      time: '07–09', icon: '🌅', color: '#b08a4a',
       label: 'Aufstehen & Frühstück',
       tip: 'Protein-reiches Frühstück → stabile Energie',
     },
     {
-      time: '09–11', icon: '🧠', color: '#60a5fa',
-      label: high ? 'Höchste Fokus-Zeit 🧠' : tired ? 'Fokus-Zeit (Pause erlaubt)' : 'Fokus-Zeit',
+      time: '09–11', icon: '🧠', color: '#6886a3',
+      label: high ? 'Höchste Fokus-Zeit' : tired ? 'Fokus-Zeit (Pause erlaubt)' : 'Fokus-Zeit',
       tip: 'Kognitive Leistung am Morgen am höchsten',
     },
     {
-      time: '11–12', icon: '🚶', color: '#a78bfa',
+      time: '11–12', icon: '🚶', color: '#8b7cb0',
       label: 'Leichte Aktivität / Dehnen',
       tip: 'Blut in Bewegung bringen ohne zu ermüden',
     },
     {
-      time: '12–13', icon: '🍱', color: '#10b981',
+      time: '12–13', icon: '🍱', color: '#5a8a6a',
       label: 'Mittagessen & Pause',
       tip: 'Komplexe Carbs + Protein für Nachmittag',
     },
@@ -42,7 +42,7 @@ export function generateEnergyPlan(whoopData: WhoopData | null): EnergyBlock[] {
       tip: tired ? '15min Powernap kann Defizit ausgleichen' : 'Leichte Aufgaben bevorzugen',
     },
     {
-      time: '15–18', icon: '💪', color: high ? '#10b981' : tired ? '#f59e0b' : '#60a5fa',
+      time: '15–18', icon: '💪', color: high ? '#5a8a6a' : tired ? '#b08a4a' : '#6886a3',
       label: high
         ? 'Optimale Trainingszeit 💪🔥'
         : tired ? 'Leichtes Training / Spaziergang'
@@ -53,17 +53,17 @@ export function generateEnergyPlan(whoopData: WhoopData | null): EnergyBlock[] {
         : `Recovery ${r}% – Moderates Training optimal`,
     },
     {
-      time: '18–20', icon: '🍽️', color: '#f59e0b',
+      time: '18–20', icon: '🍽️', color: '#b08a4a',
       label: 'Abendessen',
       tip: 'Leichter als Mittagessen, viel Protein',
     },
     {
-      time: '20–22', icon: '🧘', color: '#a78bfa',
+      time: '20–22', icon: '🧘', color: '#8b7cb0',
       label: 'Abwinden & Regeneration',
       tip: 'Kein intensives Training mehr, Strecken ok',
     },
     {
-      time: '22–23', icon: '🌙', color: '#6366f1',
+      time: '22–23', icon: '🌙', color: '#8b7cb0',
       label: `Schlafenszeit`,
       tip: `Ziel: ${whoopData ? Math.round(Math.max(7, Math.min(9, 8))) : 8}h Schlaf für optimale Recovery`,
     },

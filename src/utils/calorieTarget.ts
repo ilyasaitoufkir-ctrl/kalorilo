@@ -4,6 +4,8 @@ import { formatDate } from './calculations'
 export const DEFAULT_CALORIE_GOAL: CalorieGoal = { basis: 'yesterday', deficit: null, surplus: null }
 export const DEFICIT_RANGE = { min: 200, max: 1000 }
 export const SURPLUS_RANGE = { min: 100, max: 1000 }
+export const PROTEIN_RANGE = { min: 1.2, max: 2.6 }
+export const DEFAULT_PROTEIN_PER_KG = 2
 
 const KCAL_PER_KG = 7700
 const ACTIVITY: Record<string, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9 }
@@ -55,6 +57,10 @@ export function calorieBreakdown(profile: UserProfile, history: WhoopDayHistory[
   const minimum = profile.gender === 'male' ? 1500 : 1200
   const wanted  = base.need + adjust
   return { ...base, adjust, target: Math.max(minimum, wanted), floored: wanted < minimum }
+}
+
+export function proteinTarget(profile: UserProfile | null, settings: CalorieGoal): number {
+  return Math.round((Number(profile?.weight) || 75) * (settings.proteinPerKg ?? DEFAULT_PROTEIN_PER_KG))
 }
 
 export const kgPerWeek = (kcalPerDay: number) => (kcalPerDay * 7) / KCAL_PER_KG

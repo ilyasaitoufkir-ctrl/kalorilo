@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { X, Zap, ZapOff, Loader } from 'lucide-react'
+import { X, Zap, ZapOff, Loader, Camera } from 'lucide-react'
 import { BrowserMultiFormatReader } from '@zxing/browser'
 import { NotFoundException } from '@zxing/library'
 
@@ -186,10 +186,10 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
                 bottom: c[0] === 'b' ? 0 : undefined,
                 left:   c[1] === 'l' ? 0 : undefined,
                 right:  c[1] === 'r' ? 0 : undefined,
-                borderTop:    c[0] === 't' ? '3px solid #4a8c5c' : 'none',
-                borderBottom: c[0] === 'b' ? '3px solid #4a8c5c' : 'none',
-                borderLeft:   c[1] === 'l' ? '3px solid #4a8c5c' : 'none',
-                borderRight:  c[1] === 'r' ? '3px solid #4a8c5c' : 'none',
+                borderTop:    c[0] === 't' ? '3px solid #5a8a6a' : 'none',
+                borderBottom: c[0] === 'b' ? '3px solid #5a8a6a' : 'none',
+                borderLeft:   c[1] === 'l' ? '3px solid #5a8a6a' : 'none',
+                borderRight:  c[1] === 'r' ? '3px solid #5a8a6a' : 'none',
                 borderRadius:
                   c === 'tl' ? '8px 0 0 0' :
                   c === 'tr' ? '0 8px 0 0' :
@@ -201,8 +201,8 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
             {status === 'scanning' && (
               <div style={{
                 position: 'absolute', left: 4, right: 4, height: 2,
-                background: 'linear-gradient(90deg, transparent, #7db88a, #4a8c5c, #7db88a, transparent)',
-                boxShadow: '0 0 10px rgba(74,140,92,0.9)',
+                background: 'linear-gradient(90deg, transparent, #5a8a6a, #5a8a6a, #5a8a6a, transparent)',
+                boxShadow: '0 0 10px rgba(90,138,106,0.9)',
                 borderRadius: 1,
                 animation: 'bcscan 1.8s ease-in-out infinite',
               }} />
@@ -212,14 +212,14 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
             {status === 'detected' && (
               <div style={{
                 position: 'absolute', inset: 0,
-                background: 'rgba(74,140,92,0.3)', borderRadius: 8,
+                background: 'rgba(90,138,106,0.3)', borderRadius: 8,
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
                 <div style={{
-                  background: '#4a8c5c', borderRadius: 12, padding: '8px 20px',
-                  boxShadow: '0 4px 20px rgba(74,140,92,0.5)',
+                  background: '#5a8a6a', borderRadius: 12, padding: '8px 20px',
+                  boxShadow: '0 4px 20px rgba(90,138,106,0.5)',
                 }}>
-                  <p style={{ color: '#fff', fontWeight: 800, fontSize: 14 }}>✅ {detectedCode}</p>
+                  <p style={{ color: '#fff', fontWeight: 800, fontSize: 14 }}>{detectedCode}</p>
                 </div>
               </div>
             )}
@@ -241,7 +241,7 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
       {/* Spinner beim Start */}
       {status === 'starting' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-          <Loader size={42} className="animate-spin" style={{ color: '#4a8c5c' }} />
+          <Loader size={42} className="animate-spin" style={{ color: '#5a8a6a' }} />
           <p style={{ color: '#bbb', fontSize: 14, fontWeight: 600 }}>Kamera wird gestartet…</p>
         </div>
       )}
@@ -249,13 +249,13 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
       {/* Fehler */}
       {status === 'error' && (
         <div className="absolute inset-0 flex flex-col items-center justify-center px-8 text-center gap-5">
-          <span style={{ fontSize: 56 }}>📷</span>
+          <span style={{ fontSize: 56 }}><Camera size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></span>
           <p style={{ color: '#fff', fontSize: 18, fontWeight: 800 }}>Scanner nicht verfügbar</p>
           <div style={{
-            background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.3)',
+            background: 'rgba(181,101,90,0.12)', border: '1px solid rgba(181,101,90,0.3)',
             borderRadius: 16, padding: '14px 18px', width: '100%',
           }}>
-            <p style={{ color: '#f87171', fontSize: 14, whiteSpace: 'pre-line', fontWeight: 600 }}>
+            <p style={{ color: '#b5655a', fontSize: 14, whiteSpace: 'pre-line', fontWeight: 600 }}>
               {errorMsg}
             </p>
           </div>
@@ -297,11 +297,11 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
         }}>
           <button onClick={toggleTorch} style={{
             width: 54, height: 54, borderRadius: 27,
-            background: torch ? 'rgba(74,140,92,0.35)' : 'rgba(255,255,255,0.1)',
-            border: torch ? '1px solid rgba(74,140,92,0.7)' : '1px solid rgba(255,255,255,0.2)',
+            background: torch ? 'rgba(90,138,106,0.35)' : 'rgba(255,255,255,0.1)',
+            border: torch ? '1px solid rgba(90,138,106,0.7)' : '1px solid rgba(255,255,255,0.2)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
           }}>
-            {torch ? <Zap size={22} color="#7db88a" /> : <ZapOff size={22} color="#fff" />}
+            {torch ? <Zap size={22} color="#5a8a6a" /> : <ZapOff size={22} color="#fff" />}
           </button>
         </div>
       )}

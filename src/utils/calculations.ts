@@ -42,12 +42,10 @@ export function getBMICategory(bmi: number): string {
   return 'Adipositas'
 }
 
-export function getMacroTargets(calorieTarget: number) {
-  return {
-    protein: Math.round((calorieTarget * 0.30) / 4),
-    fat: Math.round((calorieTarget * 0.25) / 9),
-    carbs: Math.round((calorieTarget * 0.45) / 4),
-  }
+// Protein steht fest, Fett bekommt 27 % der Kalorien, Kohlenhydrate den Rest
+export function getMacroTargets(calorieTarget: number, protein: number) {
+  const fat = Math.round((calorieTarget * 0.27) / 9)
+  return { protein, fat, carbs: Math.max(0, Math.round((calorieTarget - protein * 4 - fat * 9) / 4)) }
 }
 
 export function uid(): string {

@@ -22,6 +22,7 @@ export interface CalorieGoal {
   basis: 'yesterday' | 'week'
   deficit: number | null
   surplus: number | null
+  proteinPerKg?: number   // g pro kg Körpergewicht
 }
 
 export interface Macros {

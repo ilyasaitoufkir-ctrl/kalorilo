@@ -1,13 +1,15 @@
+import { Sunrise } from 'lucide-react'
 import { useEffect, useState, useRef } from 'react'
 import { useStore } from '../store/useStore'
+import Glyph from './Glyph'
 import { generateDailyBriefingText } from '../utils/api'
 
 const C = {
   primary:   '#5a8a6a',
   light:     '#e8f2ec',
   text:      '#1a2e1f',
-  secondary: '#6b8570',
-  tertiary:  '#9db3a2',
+  secondary: '#566d5c',
+  tertiary:  '#788d7f',
   border:    '#e8f0ea',
   bg:        '#f8faf8',
   card:      '#ffffff',
@@ -17,8 +19,8 @@ function BriefCard({ icon, label, children }: { icon: string; label: string; chi
   return (
     <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 20, padding: '16px', width: '100%', marginBottom: 10 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <span style={{ fontSize: 16 }}>{icon}</span>
-        <span style={{ fontSize: 11, fontWeight: 500, letterSpacing: '0.06em', textTransform: 'uppercase', color: C.primary }}>{label}</span>
+        <Glyph e={icon} size={17} />
+        <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>{label}</span>
       </div>
       {children}
     </div>
@@ -85,11 +87,11 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: C.bg }}>
-      <div style={{ maxWidth: 430, margin: '0 auto', padding: '0 14px' }}>
+      <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 14px' }}>
 
         {/* Header */}
         <div style={{ paddingTop: 'max(env(safe-area-inset-top), 48px)', paddingBottom: 24, textAlign: 'center' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>🌅</div>
+          <div style={{ fontSize: 48, marginBottom: 12 }}><Sunrise size="1em" strokeWidth={1.5} style={{ display:'inline-block', color:'#5a8a6a' }} /></div>
           <h1 style={{ color: C.text, fontSize: 26, fontWeight: 600, letterSpacing: '-0.5px', margin: 0 }}>
             Guten Morgen{name ? `, ${name}` : ''}
           </h1>
@@ -101,10 +103,10 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
             {statCell(`${yesterdayProtein}g`, 'Protein')}
             {statCell(`${yesterdayCalories}`, 'kcal')}
-            {statCell(yesterdayHasTraining ? '✅' : '—', 'Training')}
+            {statCell(yesterdayHasTraining ? 'Ja' : 'Nein', 'Training')}
           </div>
           {yesterdaySleepH > 0 && (
-            <p style={{ color: C.secondary, fontSize: 12, marginBottom: 8 }}>😴 {yesterdaySleepH}h Schlaf</p>
+            <p style={{ color: C.secondary, fontSize: 12, marginBottom: 8 }}>{yesterdaySleepH}h Schlaf</p>
           )}
           {loading ? (
             <p style={{ color: C.tertiary, fontSize: 12, fontStyle: 'italic' }}>Kalo analysiert…</p>
@@ -122,7 +124,7 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
                 {statCell(todayHrv > 0 ? `${todayHrv}ms` : '—', 'HRV')}
                 {statCell(todaySleepH > 0 ? `${todaySleepH}h` : '—', 'Schlaf')}
               </div>
-              <p style={{ color: recoveryColor, fontSize: 13, fontWeight: 500, marginBottom: 8 }}>⌚ {recoveryLabel}</p>
+              <p style={{ color: recoveryColor, fontSize: 13, fontWeight: 500, marginBottom: 8 }}>{recoveryLabel}</p>
             </>
           ) : (
             <p style={{ color: C.tertiary, fontSize: 12, marginBottom: 8 }}>Kein Whoop verbunden</p>
@@ -156,7 +158,7 @@ export default function DailyBriefing({ onDismiss }: { onDismiss: () => void }) 
               boxShadow: '0 2px 8px rgba(90,138,106,0.25)',
             }}
           >
-            Los geht's →
+            Los geht's
           </button>
         </div>
       </div>
