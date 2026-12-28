@@ -14,8 +14,10 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        importScripts: ['push-sw.js'],
         // Cache all JS/CSS chunks — they're content-hashed so cache is safe
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webp}'],
+        globIgnores: ['push-sw.js'],
         // Runtime cache for API calls and external resources
         runtimeCaching: [
           {

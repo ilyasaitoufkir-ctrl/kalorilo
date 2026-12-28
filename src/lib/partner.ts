@@ -1,8 +1,8 @@
-import type { ActivityLog, Area, DayChecks, FoodLog, MoneyStep, WhoopData } from '../types'
+import type { ActivityLog, Area, DayChecks, FoodLog, WeekPlan, WhoopData } from '../types'
 import { formatDate } from '../utils/calculations'
 
-export const AREAS: Area[] = ['food', 'sport', 'money']
-export const AREA_LABEL: Record<Area, string> = { food: 'Ernährung', sport: 'Sport', money: 'Geld' }
+export const AREAS: Area[] = ['food', 'sport']
+export const AREA_LABEL: Record<Area, string> = { food: 'Ernährung', sport: 'Sport' }
 
 export interface TodayTask {
   area: Area
@@ -42,25 +42,17 @@ export function sportTask(logs: ActivityLog[], today: string, perWeek: number, w
   return { area: 'sport', text: recovery === null ? 'Trainieren' : 'Hart trainieren', detail, met: false }
 }
 
-/** Heute erledigter Schritt, sonst der nächste offene. */
-export function currentStep(steps: MoneyStep[], today: string): MoneyStep | undefined {
-  return steps.find((s) => s.doneAt === today) ?? steps.find((s) => !s.doneAt)
+/** Montag der Woche, die das Sonntagsgespräch plant: am Sonntag die nächste, sonst die laufende. */
+export const planningWeek = (today: string) => weekStart(shiftDate(today, 1))
+
+/** Sonntag und Montag erinnert die Startseite ans Gespräch, solange die Woche noch keinen Plan hat. */
+export function talkDue(plan: WeekPlan | null, today: string): boolean {
+  const weekday = new Date(at(today)).getUTCDay()
+  return (weekday === 0 || weekday === 1) && plan?.week !== planningWeek(today)
 }
 
-/** Seit wie vielen Tagen steht dieser Schritt schon an? */
-export function daysOpen(step: MoneyStep, steps: MoneyStep[], today: string): number {
-  const lastDone = steps.flatMap((s) => (s.doneAt ? [s.doneAt] : [])).sort().at(-1) ?? ''
-  const since    = lastDone > step.createdAt ? lastDone : step.createdAt
-  return Math.max(0, Math.round((at(today) - at(since)) / DAY))
-}
-
-export function moneyTask(steps: MoneyStep[], today: string): TodayTask {
-  const step = currentStep(steps, today)
-  if (!step) return { area: 'money', text: 'Nächsten Schritt festlegen', detail: 'Was bringt dich heute näher ans Geld?', met: false }
-  if (step.doneAt) return { area: 'money', text: step.text, detail: 'Geschafft', met: true }
-  const open = daysOpen(step, steps, today)
-  return { area: 'money', text: step.text, detail: open >= 3 ? `Seit ${open} Tagen offen. Mach ihn kleiner.` : 'Dein nächster Schritt', met: false }
-}
+/** Nur ein Plan für diese oder die kommende Woche ist noch aktuell. */
+export const activePlan = (plan: WeekPlan | null, today: string) => (plan && plan.week >= weekStart(today) ? plan : null)
 
 export const doneCount = (checks?: DayChecks) => AREAS.filter((a) => checks?.[a]).length
 
@@ -78,14 +70,12 @@ export function reviewWeek(checks: Record<string, DayChecks>, today: string): We
   const days   = dates.length
   if (days < 3) return { counts, days, text: 'Nach drei Tagen siehst du hier, was läuft und was nicht.' }
 
-  const sorted = [...AREAS].sort((a, b) => counts[b] - counts[a])
-  const best = sorted[0], worst = sorted[2]
+  const [best, worst] = counts.food >= counts.sport ? (['food', 'sport'] as const) : (['sport', 'food'] as const)
   const fix: Record<Area, string> = {
     food:  'Plan morgen zuerst ein Frühstück mit viel Protein.',
     sport: 'Leg jetzt zwei feste Trainingstage für nächste Woche fest.',
-    money: 'Mach den nächsten Schritt so klein, dass er in 20 Minuten passt.',
   }
-  if (counts[worst] >= days * 0.8) return { counts, days, text: 'Starke Woche in allen drei Bereichen. Genau so weiter.' }
-  if (counts[best] === counts[worst]) return { counts, days, text: `Alle drei Bereiche laufen gleich, aber da geht mehr. ${fix.money}` }
-  return { counts, days, text: `${AREA_LABEL[best]} läuft am besten. ${AREA_LABEL[worst]} bleibt liegen: ${counts[worst]} von ${days} Tagen. ${fix[worst]}` }
+  if (counts[worst] >= days * 0.8) return { counts, days, text: 'Starke Woche. Genau so weiter.' }
+  if (counts[best] === counts[worst]) return { counts, days, text: `Beides läuft gleich, aber da geht mehr. ${fix.food}` }
+  return { counts, days, text: `${AREA_LABEL[best]} läuft besser. ${AREA_LABEL[worst]} bleibt liegen: ${counts[worst]} von ${days} Tagen. ${fix[worst]}` }
 }

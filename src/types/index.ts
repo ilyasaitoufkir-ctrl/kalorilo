@@ -148,18 +148,17 @@ export interface WhoopDayHistory {
 }
 
 // ── Partner ────────────────────────────────────────────────────────────────
-export type Area = 'food' | 'sport' | 'money'
+export type Area = 'food' | 'sport'
 
 export interface PartnerGoal {
   title: string
   due: string            // YYYY-MM-DD oder leer
 }
 
-export interface MoneyStep {
-  id: string
-  text: string
-  createdAt: string      // YYYY-MM-DD
-  doneAt?: string
+/** Ergebnis des Sonntagsgesprächs: das Wichtigste für eine Woche. */
+export interface WeekPlan {
+  week: string           // Montag der geplanten Woche
+  items: { id: string; text: string; done: boolean }[]
 }
 
 export type DayChecks = Partial<Record<Area, boolean>>

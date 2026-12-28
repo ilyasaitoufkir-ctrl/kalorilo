@@ -1,20 +1,17 @@
-import { useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronLeft, Dumbbell, Loader, Minus, Plus, TrendingUp, Utensils, X } from 'lucide-react'
-import toast from 'react-hot-toast'
+import { Check, ChevronLeft, Dumbbell, MessageCircle, Minus, Plus, Utensils } from 'lucide-react'
 import { useStore } from '../store/useStore'
-import { AREAS, AREA_LABEL, doneCount, reviewWeek, shiftDate, yearInView } from '../lib/partner'
-import { breakDownGoal } from '../utils/api'
-import { formatDate, uid } from '../utils/calculations'
+import { activePlan, AREAS, AREA_LABEL, doneCount, reviewWeek, shiftDate, weekStart, yearInView } from '../lib/partner'
+import ReminderSwitch from './ReminderSwitch'
+import { formatDate } from '../utils/calculations'
 import type { Area } from '../types'
 
-const ICON = { food: Utensils, sport: Dumbbell, money: TrendingUp }
+const ICON = { food: Utensils, sport: Dumbbell }
 const HINT: Record<Area, string> = {
   food:  'Zum Beispiel: Jeden Tag genug Protein',
   sport: 'Zum Beispiel: 4 Mal pro Woche trainieren',
-  money: 'Zum Beispiel: 1.000 € im Monat nebenbei',
 }
-const DOT = ['#e3e9e3', '#c6dbcc', '#8fb89c', '#3d6b4f']
+const DOT = ['#e3e9e3', '#b5d0bd', '#4f7f60']
 
 const plain = { border: 'none', background: 'transparent', padding: 0, boxShadow: 'none', borderRadius: 0, width: '100%' } as const
 const title = { color: 'var(--text-1)', fontSize: 18, letterSpacing: '-0.02em' } as const
@@ -25,11 +22,11 @@ function Year({ year }: { year: number }) {
   const first  = `${year}-01-01`
   const count  = new Date(year, 1, 29).getMonth() === 1 ? 366 : 365
   const days   = Array.from({ length: count }, (_, i) => shiftDate(first, i))
-  const good   = days.filter((d) => doneCount(checks[d]) >= 2).length
+  const good   = days.filter((d) => doneCount(checks[d]) === AREAS.length).length
   return (
     <section className="glass" style={{ padding: 20 }}>
       <h2 style={title}>{good === 0 ? `Dein ${year} wartet` : `${good} ${good === 1 ? 'guter Tag' : 'gute Tage'}`}</h2>
-      <p style={{ color: 'var(--text-2)', fontSize: 14, marginTop: 2 }}>Ab zwei von drei Haken zählt ein Tag.</p>
+      <p style={{ color: 'var(--text-2)', fontSize: 14, marginTop: 2 }}>Ein Tag zählt, wenn Ernährung und Sport abgehakt sind.</p>
       <div role="img" aria-label={`${good} gute Tage in ${year}`} className="grid" style={{ gridTemplateColumns: 'repeat(23, 1fr)', gap: 4, marginTop: 16 }}>
         {days.map((d) => (
           <span key={d} style={{ aspectRatio: '1', borderRadius: '50%', background: DOT[doneCount(checks[d])], boxShadow: d === today ? '0 0 0 1.5px var(--primary)' : undefined }} />
@@ -39,65 +36,31 @@ function Year({ year }: { year: number }) {
   )
 }
 
-function MoneySteps() {
-  const steps    = useStore((s) => s.moneySteps)
-  const setSteps = useStore((s) => s.setMoneySteps)
-  const goal     = useStore((s) => s.goals.money)
-  const apiKey   = useStore((s) => s.apiKeys.anthropic)
-  const setDayCheck = useStore((s) => s.setDayCheck)
-  const [text, setText]       = useState('')
-  const [loading, setLoading] = useState(false)
-  const today = formatDate()
-  const open  = steps.filter((s) => !s.doneAt)
-
-  const add = (texts: string[]) =>
-    setSteps([...steps, ...texts.map((t) => ({ id: uid(), text: t, createdAt: today }))])
-
-  const submit = () => { if (text.trim()) { add([text.trim()]); setText('') } }
-
-  const split = async () => {
-    setLoading(true)
-    try {
-      const found = await breakDownGoal(goal.title, goal.due, apiKey)
-      if (found.length) add(found)
-      else toast.error('Kalo hatte gerade keine Idee. Versuch es nochmal.')
-    } catch (e) { toast.error(e instanceof Error ? e.message : 'Das hat nicht geklappt.') }
-    setLoading(false)
-  }
-
+function WeekSection({ onTalk }: { onTalk: () => void }) {
+  const today  = formatDate()
+  const plan   = activePlan(useStore((s) => s.weekPlan), today)
+  const toggle = useStore((s) => s.toggleWeekItem)
   return (
-    <div style={{ marginTop: 14, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-      {open.map((s, i) => (
-        <div key={s.id} className="flex items-center gap-2">
-          <button onClick={() => { setSteps(steps.map((x) => (x.id === s.id ? { ...x, doneAt: today } : x))); setDayCheck(today, 'money', true) }}
-            aria-label={`${s.text} erledigt`} className="glass-press flex items-center justify-center flex-shrink-0" style={{ width: 44, height: 48, marginLeft: -10 }}>
-            <span className="flex items-center justify-center" style={{ width: 24, height: 24, borderRadius: '50%', border: '1.8px solid #b9cabd' }}><Check size={13} color="#b9cabd" /></span>
-          </button>
-          <input value={s.text} aria-label={`Schritt ${i + 1}`} onChange={(e) => setSteps(steps.map((x) => (x.id === s.id ? { ...x, text: e.target.value } : x)))}
-            onBlur={(e) => { if (!e.target.value.trim()) setSteps(steps.filter((x) => x.id !== s.id)) }}
-            style={{ ...plain, flex: 1, color: 'var(--text-1)', fontWeight: i === 0 ? 600 : 400 }} />
-          <button onClick={() => setSteps(steps.filter((x) => x.id !== s.id))} aria-label={`${s.text} löschen`} className="glass-press flex items-center justify-center flex-shrink-0" style={{ width: 40, height: 44, marginRight: -10 }}>
-            <X size={16} style={{ color: 'var(--text-3)' }} />
-          </button>
-        </div>
-      ))}
-      <form onSubmit={(e) => { e.preventDefault(); submit() }} className="flex items-center gap-2" style={{ marginTop: 6 }}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Nächster kleiner Schritt" aria-label="Neuer Schritt"
-          style={{ flex: 1, padding: '12px 14px', background: 'var(--bg)', border: 'none' }} />
-        <button type="submit" disabled={!text.trim()} aria-label="Schritt hinzufügen" className="btn-gold flex items-center justify-center flex-shrink-0 disabled:opacity-40" style={{ width: 48, height: 48, padding: 0 }}>
-          <Plus size={20} />
+    <section className="glass" style={{ padding: '18px 20px 8px' }}>
+      <h2 style={title}>{plan && plan.week > weekStart(today) ? 'Nächste Woche' : 'Diese Woche'}</h2>
+      {plan ? plan.items.map((i) => (
+        <button key={i.id} onClick={() => toggle(i.id)} role="checkbox" aria-checked={i.done} className="glass-press w-full flex items-center gap-3 text-left" style={{ minHeight: 48 }}>
+          <span className="flex items-center justify-center flex-shrink-0" style={{ width: 24, height: 24, borderRadius: '50%', background: i.done ? 'var(--primary)' : 'transparent', border: `1.8px solid ${i.done ? 'var(--primary)' : '#b9cabd'}` }}>
+            {i.done && <Check size={13} strokeWidth={2.8} color="#fff" />}
+          </span>
+          <span style={{ color: i.done ? 'var(--text-3)' : 'var(--text-1)', fontSize: 16, lineHeight: 1.3 }}>{i.text}</span>
         </button>
-      </form>
-      {apiKey && goal.title.trim() && open.length < 3 && (
-        <button onClick={split} disabled={loading} className="glass-press w-full flex items-center justify-center gap-2" style={{ minHeight: 46, marginTop: 6, color: 'var(--primary)', fontSize: 15, fontWeight: 550 }}>
-          {loading && <Loader size={16} className="animate-spin" />}{loading ? 'Kalo überlegt' : 'Kalo schlägt Schritte vor'}
-        </button>
+      )) : (
+        <p style={{ color: 'var(--text-2)', fontSize: 15, marginTop: 6, lineHeight: 1.5 }}>Drei kurze Fragen, dann stehen deine drei wichtigsten Dinge.</p>
       )}
-    </div>
+      <button onClick={onTalk} className="glass-press w-full flex items-center justify-center gap-2" style={{ minHeight: 48, color: 'var(--primary)', fontSize: 15, fontWeight: 550 }}>
+        <MessageCircle size={17} /> {plan ? 'Neu planen' : 'Gespräch starten'}
+      </button>
+    </section>
   )
 }
 
-export default function PartnerScreen({ onClose }: { onClose: () => void }) {
+export default function PartnerScreen({ onClose, onTalk }: { onClose: () => void; onTalk: () => void }) {
   const goals      = useStore((s) => s.goals)
   const setGoal    = useStore((s) => s.setGoal)
   const perWeek    = useStore((s) => s.trainingsPerWeek)
@@ -118,6 +81,9 @@ export default function PartnerScreen({ onClose }: { onClose: () => void }) {
         </header>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <WeekSection onTalk={onTalk} />
+          <ReminderSwitch />
+
           {AREAS.map((area) => {
             const Icon = ICON[area]
             const goal = goals[area]
@@ -143,7 +109,6 @@ export default function PartnerScreen({ onClose }: { onClose: () => void }) {
                     <button onClick={() => setPerWeek(Math.min(7, perWeek + 1))} aria-label="Eine Einheit mehr" className="glass-press flex items-center justify-center" style={{ width: 44, height: 44, marginRight: -12 }}><Plus size={18} style={{ color: 'var(--primary)' }} /></button>
                   </div>
                 )}
-                {area === 'money' && <MoneySteps />}
               </section>
             )
           })}

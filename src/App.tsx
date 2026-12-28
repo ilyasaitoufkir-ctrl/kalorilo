@@ -6,7 +6,7 @@ import { useDarkMode } from './hooks/useDarkMode'
 import { useWhoopSync } from './hooks/useWhoopSync'
 import { useFirestoreSync } from './hooks/useFirestoreSync'
 import { useBroadcasts } from './hooks/useBroadcasts'
-import { useNotifications } from './hooks/useNotifications'
+import { useReminderSync } from './hooks/useReminders'
 import Navigation from './components/Navigation'
 import ErrorBoundary from './components/ErrorBoundary'
 import DailyBriefing from './components/DailyBriefing'
@@ -63,11 +63,19 @@ function MainApp() {
   useWhoopSync()
   useFirestoreSync(null)
   useBroadcasts(null)
-  useNotifications()
+  useReminderSync()
 
   const today = new Date().toISOString().split('T')[0]
   const hour  = new Date().getHours()
   const showBriefing = !!profile && hour >= 6 && lastBriefingDate !== today
+
+  // Erinnerung angetippt: beim Start über die Adresse, bei offener App als Nachricht vom Service Worker
+  useEffect(() => {
+    if (window.location.search.includes('open=')) setActiveTab('home')
+    const onMessage = (e: MessageEvent) => { if (e.data?.type === 'open') window.location.assign(e.data.url) }
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
+  }, [setActiveTab])
 
   // Bleibt die App über Nacht offen, zählen neue Einträge sonst noch zum Vortag
   useEffect(() => {

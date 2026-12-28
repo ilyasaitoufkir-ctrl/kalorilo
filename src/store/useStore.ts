@@ -5,7 +5,7 @@ import type {
   CustomRecipe, AIMessage, WhoopData, WhoopDayHistory, ApiKeys, Reminder,
   CheatDay, BeforeAfterPhoto, WeeklyPlan, TabId, DailyStats,
   UserPersonality, CoachingProfile, RecentScan, CalorieGoal,
-  Area, PartnerGoal, MoneyStep, DayChecks,
+  Area, PartnerGoal, WeekPlan, DayChecks,
 } from '../types'
 import { DEFAULT_PERSONALITY } from '../types'
 import { formatDate } from '../utils/calculations'
@@ -13,7 +13,7 @@ import { calorieBreakdown, proteinTarget, DEFAULT_CALORIE_GOAL } from '../utils/
 
 const MAX_RECENT_SCANS = 30
 const EMPTY_GOALS: Record<Area, PartnerGoal> = {
-  food: { title: '', due: '' }, sport: { title: '', due: '' }, money: { title: '', due: '' },
+  food: { title: '', due: '' }, sport: { title: '', due: '' },
 }
 
 interface AppState {
@@ -147,15 +147,18 @@ interface AppState {
   portionHistory: Record<string, number>  // food name → typical grams
   updatePortionHistory: (food: string, grams: number) => void
 
-  // Partner: Ziele, Tageshaken und nächste Schritte
+  // Partner: Ziele, Tageshaken, Wochenplan und Erinnerungen
   goals: Record<Area, PartnerGoal>
   setGoal: (area: Area, goal: PartnerGoal) => void
   trainingsPerWeek: number
   setTrainingsPerWeek: (n: number) => void
   dayChecks: Record<string, DayChecks>
   setDayCheck: (date: string, area: Area, done: boolean) => void
-  moneySteps: MoneyStep[]
-  setMoneySteps: (steps: MoneyStep[]) => void
+  weekPlan: WeekPlan | null
+  setWeekPlan: (plan: WeekPlan | null) => void
+  toggleWeekItem: (id: string) => void
+  remindersOn: boolean
+  setRemindersOn: (on: boolean) => void
 
   // Zuletzt gescannt (Barcode Produkte und Teller Fotos)
   recentScans: RecentScan[]
@@ -334,8 +337,13 @@ export const useStore = create<AppState>()(
       setDayCheck: (date, area, done) => set((s) => ({
         dayChecks: { ...s.dayChecks, [date]: { ...s.dayChecks[date], [area]: done } },
       })),
-      moneySteps: [],
-      setMoneySteps: (moneySteps) => set({ moneySteps }),
+      weekPlan: null,
+      setWeekPlan: (weekPlan) => set({ weekPlan }),
+      toggleWeekItem: (id) => set((s) => (s.weekPlan ? {
+        weekPlan: { ...s.weekPlan, items: s.weekPlan.items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)) },
+      } : {})),
+      remindersOn: false,
+      setRemindersOn: (remindersOn) => set({ remindersOn }),
 
       recentScans: [],
       saveRecentScan: (scan) => set((s) => ({
@@ -347,7 +355,7 @@ export const useStore = create<AppState>()(
 
       clearUserData: () => set({
         profile: null, calorieGoal: DEFAULT_CALORIE_GOAL,
-        goals: EMPTY_GOALS, dayChecks: {}, moneySteps: [],
+        goals: EMPTY_GOALS, dayChecks: {}, weekPlan: null,
         foodLogs: [], activityLogs: [], weightHistory: [], waterLogs: [],
         customRecipes: [], aiMessages: [], kaloMessages: [], whoopData: null,
         cheatDays: [], beforeAfterPhotos: [], weeklyPlans: [],
@@ -415,7 +423,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'kalorilo-store',
-      version: 1,
+      version: 2,
       // Einmalig: schon früher geloggte Barcode Produkte in "Zuletzt gescannt" übernehmen
       migrate: (persisted, version) => {
         const state = persisted as AppState
@@ -427,6 +435,13 @@ export const useStore = create<AppState>()(
             seen.add(barcode)
             return [{ kind: 'product', key: `p-${id}`, name, barcode, food: l.foodItem, amount: l.amount, scannedAt: l.timestamp }]
           }).slice(0, MAX_RECENT_SCANS)
+        }
+        // Der Bereich Geld wurde entfernt, seine Einträge auch
+        if (version < 2) {
+          const old = persisted as Record<string, unknown>
+          delete old.moneySteps
+          delete (old.goals as Record<string, unknown> | undefined)?.money
+          Object.values((old.dayChecks ?? {}) as Record<string, Record<string, unknown>>).forEach((c) => { delete c.money })
         }
         return state
       },
@@ -459,7 +474,8 @@ export const useStore = create<AppState>()(
         goals: state.goals,
         trainingsPerWeek: state.trainingsPerWeek,
         dayChecks: state.dayChecks,
-        moneySteps: state.moneySteps,
+        weekPlan: state.weekPlan,
+        remindersOn: state.remindersOn,
         apiKeys: state.apiKeys,
         foodLogs: state.foodLogs,
         activityLogs: state.activityLogs,

@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useCallback, lazy, Suspense } from 'react'
+import { useEffect, useMemo, useState, useRef, useCallback, lazy, Suspense } from 'react'
 import { ChevronDown, ChevronRight, Flame, Footprints, Minus, Pizza, Plus, ScanLine, Target, User, Users, Watch, Zap } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
@@ -14,6 +14,7 @@ import type { WhoopData, ActivityLog } from '../types'
 const BodyScanScreen = lazy(() => import('./BodyScanScreen'))
 const WhoopScreen    = lazy(() => import('./WhoopScreen'))
 const PartnerScreen  = lazy(() => import('./PartnerScreen'))
+const WeekTalk       = lazy(() => import('./WeekTalk'))
 const AddSheet       = lazy(() => import('./FoodTracker').then((m) => ({ default: m.AddSheet })))
 
 const today = formatDate()
@@ -209,6 +210,11 @@ export default function Dashboard() {
 
   const [adding, setAdding] = useState(false)
   const [showPartner, setShowPartner] = useState(false)
+  // Tippen auf die Erinnerung am Sonntag führt direkt ins Gespräch
+  const [showTalk, setShowTalk] = useState(() => new URLSearchParams(window.location.search).get('open') === 'gespraech')
+  useEffect(() => {
+    if (window.location.search.includes('open=')) window.history.replaceState(null, '', '/')
+  }, [])
   const [more, setMore]     = useState(false)
   const [showBodyScan, setShowBodyScan] = useState(false)
   const [showWhoopScreen, setShowWhoopScreen] = useState(false)
@@ -298,7 +304,7 @@ export default function Dashboard() {
           <Plus size={21} strokeWidth={2} /> Essen eintragen
         </button>
 
-        <TodayCard onOpen={() => setShowPartner(true)} />
+        <TodayCard onOpen={() => setShowPartner(true)} onTalk={() => setShowTalk(true)} />
 
         <section className="glass row-group" style={{ overflow: 'hidden' }}>
           <WhoopRow data={whoopData} syncError={whoopSyncError} onConnect={() => setActiveTab('profile')} onDetails={() => setShowWhoopScreen(true)} />
@@ -384,7 +390,12 @@ export default function Dashboard() {
 
       {showPartner && (
         <Suspense fallback={null}>
-          <PartnerScreen onClose={() => setShowPartner(false)} />
+          <PartnerScreen onClose={() => setShowPartner(false)} onTalk={() => setShowTalk(true)} />
+        </Suspense>
+      )}
+      {showTalk && (
+        <Suspense fallback={null}>
+          <WeekTalk onClose={() => setShowTalk(false)} />
         </Suspense>
       )}
       {adding && (

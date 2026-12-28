@@ -8,6 +8,7 @@ import {
   analyzeCorrelations, generateBodyFingerprint, generateTrainingPlan, generateNutritionPlan,
   type CoachReport, type MorningBriefing, type BodyFingerprint,
 } from '../utils/api'
+import { activePlan } from '../lib/partner'
 import { computeTargets, buildMedicalSystemPrompt } from '../utils/medicalKnowledge'
 import { formatDate, getLast7Days, getLast30Days, getDayName, imageToBase64 } from '../utils/calculations'
 import { generateEnergyPlan, getMuscleRecovery, getWeekdayPatterns } from '../utils/insights'
@@ -101,13 +102,11 @@ export default function AIAdvisor() {
   ].filter(Boolean).join(' | ') : ''
 
   const goals      = useStore((s) => s.goals)
-  const moneySteps = useStore((s) => s.moneySteps)
-  const nextStep   = moneySteps.find((s) => !s.doneAt)?.text
+  const weekPlan   = activePlan(useStore((s) => s.weekPlan), formatDate())
   const goalContext = [
     goals.food.title  && `Ziel Ernährung: ${goals.food.title}`,
     goals.sport.title && `Ziel Sport: ${goals.sport.title}`,
-    goals.money.title && `Ziel Geld: ${goals.money.title}`,
-    nextStep          && `Nächster Schritt beim Geld: ${nextStep}`,
+    weekPlan          && `Wichtig diese Woche: ${weekPlan.items.map((i) => `${i.text}${i.done ? ' (erledigt)' : ''}`).join(', ')}`,
   ].filter(Boolean).join(' | ')
   const whoopContext = whoopData ? [
     `Whoop vom ${whoopData.date}: Recovery ${whoopData.recovery}%, Schlaf ${whoopData.sleepDuration ?? '?'}h, Belastung ${whoopData.strain} von 21, Verbrauch bis jetzt ${whoopData.dailyBurn ?? '?'} kcal`,
