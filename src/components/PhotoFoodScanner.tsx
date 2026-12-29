@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { Camera, Check, X, Plus, Trash2, ChevronRight, AlertCircle, Loader, RotateCcw } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { analyzePlateDetailed } from '../utils/api'
 import { imageToBase64 } from '../utils/calculations'
 import type { PlateIngredient, DetailedPlateAnalysis, MealType } from '../types'
@@ -44,6 +45,10 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
   const [showAddForm, setShowAddForm] = useState(false)
 
   const fileRef = useRef<HTMLInputElement>(null)
+  const swipeRef = useSwipeBack({
+    onBack: step === 'capture' ? () => setStep('reference') : onClose,
+    onClose, inner: step === 'capture', locked: step === 'analyzing' || step === 'review',
+  })
   const apiKey = apiKeys.anthropic || apiKeys.openai
 
   const total = ingredients.reduce(
@@ -128,7 +133,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
 
   // ── REFERENCE OBJECT SELECTION ────────────────────────────────────────
   if (step === 'reference') return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#f8faf8', display: 'flex', flexDirection: 'column' }}>
+    <div ref={swipeRef} style={{ position: 'fixed', inset: 0, zIndex: 200, background: '#f8faf8', display: 'flex', flexDirection: 'column' }}>
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
         <div style={{
           width: 84, height: 84, borderRadius: 24,
@@ -210,7 +215,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
 
   // ── CAPTURE ────────────────────────────────────────────────────────────
   if (step === 'capture') return (
-    <div style={{
+    <div ref={swipeRef} style={{
       position: 'fixed', inset: 0, zIndex: 200,
       background: '#f8faf8',
       display: 'flex', flexDirection: 'column',
@@ -299,7 +304,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
 
   // ── ANALYZING ─────────────────────────────────────────────────────────
   if (step === 'analyzing') return (
-    <div style={{
+    <div ref={swipeRef} style={{
       position: 'fixed', inset: 0, zIndex: 200,
       background: '#f8faf8',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24,
@@ -324,7 +329,7 @@ export default function PhotoFoodScanner({ onConfirm, onClose }: Props) {
 
   // ── REVIEW ────────────────────────────────────────────────────────────
   return (
-    <div style={{
+    <div ref={swipeRef} style={{
       position: 'fixed', inset: 0, zIndex: 200,
       background: '#ffffff', display: 'flex', flexDirection: 'column',
     }}>

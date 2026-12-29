@@ -1,3 +1,4 @@
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { X, Zap, ZapOff, Loader, Camera } from 'lucide-react'
 import { BrowserMultiFormatReader } from '@zxing/browser'
@@ -141,9 +142,10 @@ export default function BarcodeScanner({ onDetected, onClose }: Props) {
   }
 
   const handleClose = () => { doneRef.current = true; stopAll(); onClose() }
+  const swipeRef = useSwipeBack({ onBack: handleClose })
 
   return (
-    <div className="fixed inset-0 z-[120]" style={{ background: '#000' }}>
+    <div ref={swipeRef} className="fixed inset-0 z-[120]" style={{ background: '#000' }}>
 
       {/* Video – immer im DOM damit Kamera anhängen kann */}
       <video

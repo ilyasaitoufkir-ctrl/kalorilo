@@ -5,6 +5,7 @@ import Glyph from './Glyph'
 import { SPORTS_DATABASE, calculateCaloriesBurned, SPORT_CATEGORIES, kettlebellFactor, KETTLEBELL_WEIGHTS } from '../data/sportsDatabase'
 import { formatDate, uid } from '../utils/calculations'
 import type { ActivityLog, Intensity, SportActivity } from '../types'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import toast from 'react-hot-toast'
 
 const today = formatDate()
@@ -44,6 +45,7 @@ function Timer({ onStop }: { onStop: (s: number) => void }) {
 function AddSheet({ onClose }: { onClose: ()=>void }) {
   const [sport, setSport]       = useState<SportActivity|null>(null)
   const [duration, setDuration] = useState('30')
+  const swipeRef = useSwipeBack({ kind: 'sheet', onBack: sport ? () => setSport(null) : onClose, onClose, inner: !!sport })
   const [intensity, setIntensity] = useState<Intensity>('medium')
   const [steps, setSteps]       = useState('')
   const [timerMode, setTimerMode]   = useState(false)
@@ -80,7 +82,7 @@ function AddSheet({ onClose }: { onClose: ()=>void }) {
   ]
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
+    <div ref={swipeRef} className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0"/>
       <div className="sheet-bg relative w-full max-w-[480px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
         onClick={(e)=>e.stopPropagation()}>

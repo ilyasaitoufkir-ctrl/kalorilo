@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { Camera, ChevronLeft, X, Loader, Check, ChevronRight, Trash2, Dumbbell } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { analyzeBodyPhoto } from '../utils/api'
 import { imageToBase64, imageFileToDataUrl, uid } from '../utils/calculations'
 import type { BodyAnalysis } from '../types'
@@ -115,6 +116,10 @@ export default function BodyScanScreen({ onClose }: Props) {
   const [analysis, setAnalysis] = useState<BodyAnalysis | null>(null)
 
   const fileRef = useRef<HTMLInputElement>(null)
+  const swipeRef = useSwipeBack({
+    onBack: step === 'capture' ? () => setStep('instructions') : onClose,
+    onClose, inner: step === 'capture', locked: step === 'analyzing' || step === 'result',
+  })
   const apiKey = apiKeys.anthropic
 
   async function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
@@ -161,7 +166,7 @@ export default function BodyScanScreen({ onClose }: Props) {
 
   // ── INSTRUCTIONS ─────────────────────────────────────────────────────────
   if (step === 'instructions') return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
+    <div ref={swipeRef} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'max(env(safe-area-inset-top),20px) 20px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <button onClick={onClose} style={{ background: '#f0f4f1', border: 'none', borderRadius: 12, padding: 10, cursor: 'pointer' }}>
           <ChevronLeft size={20} color="#fff" />
@@ -243,7 +248,7 @@ export default function BodyScanScreen({ onClose }: Props) {
 
   // ── CAPTURE ───────────────────────────────────────────────────────────────
   if (step === 'capture') return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(26,46,31,0.4)', backdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
+    <div ref={swipeRef} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(26,46,31,0.4)', backdropFilter: 'blur(8px)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, padding: 32 }}>
       <div style={{ width: 88, height: 88, borderRadius: 26, background: 'linear-gradient(135deg, #5a8a6a, #3d6b4f)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 8px 32px rgba(90,138,106,0.4)' }}>
         <Camera size={40} color="#fff" />
       </div>
@@ -282,7 +287,7 @@ export default function BodyScanScreen({ onClose }: Props) {
 
   // ── ANALYZING ─────────────────────────────────────────────────────────────
   if (step === 'analyzing') return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(26,46,31,0.5)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
+    <div ref={swipeRef} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'rgba(26,46,31,0.5)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
       {preview && (
         <div style={{ width: 160, height: 210, borderRadius: 20, overflow: 'hidden', opacity: 0.4 }}>
           <img src={`data:image/jpeg;base64,${preview}`} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -299,7 +304,7 @@ export default function BodyScanScreen({ onClose }: Props) {
 
   // ── RESULT ────────────────────────────────────────────────────────────────
   if (step === 'result' && analysis) return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
+    <div ref={swipeRef} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'max(env(safe-area-inset-top),20px) 20px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h1 style={{ color: '#1a2e1f', fontSize: 20, fontWeight: 900, margin: 0 }}>Ergebnis</h1>
         <button onClick={onClose} style={{ background: '#f0f4f1', border: 'none', borderRadius: 12, padding: 10, cursor: 'pointer' }}>
@@ -334,7 +339,7 @@ export default function BodyScanScreen({ onClose }: Props) {
   const last = sorted[sorted.length - 1]
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
+    <div ref={swipeRef} style={{ position: 'fixed', inset: 0, zIndex: 300, background: 'linear-gradient(160deg, #0a1f0e, #1a2e1f)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ padding: 'max(env(safe-area-inset-top),20px) 20px 16px', display: 'flex', alignItems: 'center', gap: 12 }}>
         <button onClick={onClose} style={{ background: '#f0f4f1', border: 'none', borderRadius: 12, padding: 10, cursor: 'pointer' }}>
           <X size={18} color="#fff" />

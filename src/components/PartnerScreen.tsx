@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom'
 import { Check, ChevronLeft, Dumbbell, MessageCircle, Minus, Plus, Utensils } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import { activePlan, AREAS, AREA_LABEL, doneCount, reviewWeek, shiftDate, weekStart, yearInView } from '../lib/partner'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import ReminderSwitch from './ReminderSwitch'
 import { formatDate } from '../utils/calculations'
 import type { Area } from '../types'
@@ -61,6 +62,7 @@ function WeekSection({ onTalk }: { onTalk: () => void }) {
 }
 
 export default function PartnerScreen({ onClose, onTalk }: { onClose: () => void; onTalk: () => void }) {
+  const swipeRef = useSwipeBack({ onBack: onClose })
   const goals      = useStore((s) => s.goals)
   const setGoal    = useStore((s) => s.setGoal)
   const perWeek    = useStore((s) => s.trainingsPerWeek)
@@ -71,7 +73,7 @@ export default function PartnerScreen({ onClose, onTalk }: { onClose: () => void
   const week       = reviewWeek(checks, today)
 
   return createPortal(
-    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden anim-fade" style={{ zIndex: 110, background: 'var(--bg)' }}>
+    <div ref={swipeRef} className="fixed inset-0 overflow-y-auto overflow-x-hidden anim-fade" style={{ zIndex: 110, background: 'var(--bg)' }}>
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px max(env(safe-area-inset-bottom), 32px)' }}>
         <header className="pt-safe flex items-center gap-2" style={{ paddingBottom: 16 }}>
           <button onClick={onClose} aria-label="Zurück" className="glass-press flex items-center justify-center" style={{ width: 44, height: 44, marginLeft: -10 }}>

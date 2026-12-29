@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
 import { ALL_FOODS, FOOD_CATEGORIES, BRANDED_PRODUCTS, calculateMacros } from '../data/foodDatabase'
 import { formatDate, getMacroTargets, uid } from '../utils/calculations'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { fetchByBarcode, searchUSDA, getAINutrients } from '../utils/api'
 
 import VoiceInput from './VoiceInput'
@@ -187,6 +188,13 @@ export function AddSheet({ mealType: initialMeal, chooseMeal = false, onClose }:
   const inputStyle = { background:'rgba(255,255,255,0.05)', border:'1px solid rgba(90,138,106,0.1)', borderRadius: 16, color:'var(--text-1)', padding:'12px 16px', width:'100%', fontSize:14, fontWeight:600 } as const
   const btnStyle   = { minHeight: 50 } as const
 
+  const stepBack = () => {
+    // Von der Menge zurück zur Trefferliste, sonst zum Anfang
+    if (!(view === 'search' && selected && query)) setView('main')
+    setSelected(null); setPickedMeal(null)
+  }
+  const swipeRef = useSwipeBack({ kind: 'sheet', onBack: view === 'main' ? onClose : stepBack, onClose, inner: view !== 'main' })
+
   if (showMenu) return createPortal(<MenuScannerToday onClose={onClose} />, document.body)
 
   // Portal, sonst liegt die Navigation über den Buttons am unteren Rand
@@ -211,7 +219,7 @@ export function AddSheet({ mealType: initialMeal, chooseMeal = false, onClose }:
       />
     )}
 
-    <div className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
+    <div ref={swipeRef} className="fixed inset-0 z-[110] flex items-end" onClick={onClose}>
       <div className="sheet-overlay absolute inset-0" />
       <div className="sheet-bg relative w-full max-w-[480px] mx-auto max-h-[93dvh] overflow-hidden flex flex-col anim-up"
         // Suche in fester Höhe: das Feld bleibt oben, über der Tastatur
@@ -222,11 +230,7 @@ export function AddSheet({ mealType: initialMeal, chooseMeal = false, onClose }:
         {/* Header */}
         <div className="flex items-center gap-3 px-5 pb-4 pt-1 flex-shrink-0">
           {view !== 'main' && (
-            <button onClick={() => {
-              // Von der Menge zurück zur Trefferliste, sonst zum Anfang
-              if (!(view === 'search' && selected && query)) setView('main')
-              setSelected(null); setPickedMeal(null)
-            }}
+            <button onClick={stepBack} aria-label="Zurück"
               className="glass-sm glass-press w-10 h-10 flex items-center justify-center flex-shrink-0">
               <ArrowLeft size={17} style={{ color:'var(--text-2)' }} />
             </button>

@@ -1,5 +1,7 @@
 import { Salad } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
+import { startSwipe } from './lib/swipe'
 import { Toaster } from 'react-hot-toast'
 import { useStore } from './store/useStore'
 import { useDarkMode } from './hooks/useDarkMode'
@@ -79,23 +81,23 @@ function MainApp() {
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [])
 
-  const touchStartX = useRef(0)
-  const touchStartY = useRef(0)
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX
-    touchStartY.current = e.touches[0].clientY
-  }
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    const dx = e.changedTouches[0].clientX - touchStartX.current
-    const dy = Math.abs(e.changedTouches[0].clientY - touchStartY.current)
-    if (Math.abs(dx) > 70 && dy < 50) {
-      const idx = TAB_ORDER.indexOf(activeTab as TabId)
-      if (idx === -1) return
-      if (dx < 0 && idx < TAB_ORDER.length - 1) { setActiveTab(TAB_ORDER[idx + 1]); navigator.vibrate?.(8) }
-      if (dx > 0 && idx > 0)                     { setActiveTab(TAB_ORDER[idx - 1]); navigator.vibrate?.(8) }
+  // Wischen: Tabs wechseln oder offene Seiten schließen (src/lib/swipe.ts)
+  const contentRef = useRef<HTMLDivElement>(null)
+  const ready      = !!profile
+  useEffect(() => {
+    if (!ready) return
+    const next = (dir: 1 | -1): TabId | undefined => {
+      const now = useStore.getState().activeTab as TabId
+      const idx = TAB_ORDER.indexOf(now)
+      return idx === -1 ? (dir === -1 ? 'home' : undefined) : TAB_ORDER[idx + dir]
     }
-  }
+    return startSwipe({
+      get el() { return contentRef.current },
+      can: (dir) => !!next(dir),
+      go: (dir) => { const t = next(dir); if (t) flushSync(() => setActiveTab(t)) },
+    })
+  }, [ready, setActiveTab])
+
   const handleTap = (e: React.MouseEvent) => {
     const t = e.target as HTMLElement
     if (!t.closest('input, textarea, [contenteditable]'))
@@ -116,10 +118,9 @@ function MainApp() {
     <div
       className="min-h-dvh overflow-x-hidden"
       style={{ background: 'var(--bg)' }}
-      onTouchStart={handleTouchStart}
-      onTouchEnd={handleTouchEnd}
       onClick={handleTap}
     >
+      <div ref={contentRef}>
       <Suspense fallback={<TabFallback />}>
         {tab === 'home'     && <Dashboard />}
         {tab === 'food'     && <FoodTracker />}
@@ -129,6 +130,7 @@ function MainApp() {
         {tab === 'stats'    && <Statistics />}
         {tab === 'friends'  && <Friends />}
       </Suspense>
+      </div>
       <Navigation />
     </div>
   )

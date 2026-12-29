@@ -2,6 +2,7 @@ import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
 import { ChevronLeft, RefreshCw, Watch } from 'lucide-react'
 import { useState } from 'react'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { syncWhoop } from '../lib/whoopSync'
 
 const C = {
@@ -49,6 +50,7 @@ function Section({ title, icon, children }: { title: string; icon: string; child
 }
 
 export default function WhoopScreen({ onClose }: { onClose: () => void }) {
+  const swipeRef = useSwipeBack({ onBack: onClose })
   const whoopData     = useStore((s) => s.whoopData)
   const whoopHistory  = useStore((s) => s.whoopHistory)
   const whoopTokens   = useStore((s) => s.whoopTokens)
@@ -69,7 +71,7 @@ export default function WhoopScreen({ onClose }: { onClose: () => void }) {
     : null
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto" style={{ background: C.bg }}>
+    <div ref={swipeRef} className="fixed inset-0 z-50 overflow-y-auto" style={{ background: C.bg }}>
       <div style={{ maxWidth: 480, margin: '0 auto', padding: '0 16px' }}>
 
         {/* Header */}

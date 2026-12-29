@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { X, Camera, Loader, ChevronDown, ChevronUp, Plus, Check, TriangleAlert } from 'lucide-react'
 import { useStore } from '../store/useStore'
 import Glyph from './Glyph'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { analyzeMenuPhoto, type MenuDish, type MenuDishRating } from '../utils/api'
 import { imageToBase64, formatDate, uid } from '../utils/calculations'
 import type { MealType } from '../types'
@@ -47,6 +48,7 @@ export default function MenuScanner({ onClose, remainingCalories, remainingProte
   const [mealType, setMealType]     = useState<MealType>(defaultMealType)
   const [errorMsg, setErrorMsg]     = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
+  const swipeRef = useSwipeBack({ onBack: onClose, locked: step !== 'scan' })
 
   const addFoodLog = useStore((s) => s.addFoodLog)
   const saveRecentScan = useStore((s) => s.saveRecentScan)
@@ -108,7 +110,7 @@ export default function MenuScanner({ onClose, remainingCalories, remainingProte
   }
 
   return (
-    <div className="fixed inset-0 z-[110] flex flex-col" style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}>
+    <div ref={swipeRef} className="fixed inset-0 z-[110] flex flex-col" style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}>
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 pt-safe" style={{ background: 'var(--bg)', borderBottom: '1px solid rgba(90,138,106,0.15)' }}>

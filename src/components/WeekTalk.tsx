@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader, Mic, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useStore } from '../store/useStore'
+import { useSwipeBack } from '../hooks/useSwipeBack'
 import { useVoice } from '../hooks/useVoice'
 import { planningWeek, reviewWeek, weekStart } from '../lib/partner'
 import { planWeek } from '../utils/api'
@@ -14,6 +15,10 @@ const QUESTIONS = [
   { question: 'Was steht in der neuen Woche an?', hint: 'Arbeit, Termine, freie Tage' },
 ]
 
+/** Angefangene Antworten überleben ein versehentliches Schließen. */
+const draft = { answers: ['', '', ''] }
+const keepDraft = (answers: string[]) => { draft.answers = answers }
+
 export default function WeekTalk({ onClose }: { onClose: () => void }) {
   const checks  = useStore((s) => s.dayChecks)
   const goals   = useStore((s) => s.goals)
@@ -24,9 +29,16 @@ export default function WeekTalk({ onClose }: { onClose: () => void }) {
   const { listening, isSupported, startListening, stopListening } = useVoice()
 
   const [step, setStep]       = useState(0)
-  const [answers, setAnswers] = useState(['', '', ''])
+  const [answers, setAnswers] = useState(draft.answers)
   const [loading, setLoading] = useState(false)
   const [result, setResult]   = useState<{ reply: string; items: string[] } | null>(null)
+
+  useEffect(() => keepDraft(answers), [answers])
+
+  const swipeRef = useSwipeBack({
+    onBack: step ? () => setStep(step - 1) : onClose,
+    onClose, inner: step > 0, locked: loading || !!result,
+  })
 
   const today  = formatDate()
   const target = planningWeek(today)
@@ -68,6 +80,7 @@ export default function WeekTalk({ onClose }: { onClose: () => void }) {
   const save = () => {
     const items = result!.items.map((t) => t.trim()).filter(Boolean).map((text) => ({ id: uid(), text, done: false }))
     setPlan({ week: target, items })
+    keepDraft(['', '', ''])
     toast.success('Deine Woche steht')
     onClose()
   }
@@ -76,7 +89,7 @@ export default function WeekTalk({ onClose }: { onClose: () => void }) {
   const heading = { color: 'var(--text-1)', fontSize: 28, lineHeight: 1.2, letterSpacing: '-0.03em' } as const
 
   return createPortal(
-    <div className="fixed inset-0 overflow-y-auto overflow-x-hidden anim-fade" role="dialog" aria-label="Sonntagsgespräch" style={{ zIndex: 120, background: 'var(--bg)' }}>
+    <div ref={swipeRef} className="fixed inset-0 overflow-y-auto overflow-x-hidden anim-fade" role="dialog" aria-label="Sonntagsgespräch" style={{ zIndex: 120, background: 'var(--bg)' }}>
       <div className="flex flex-col" style={{ maxWidth: 480, minHeight: '100%', margin: '0 auto', padding: '0 20px max(env(safe-area-inset-bottom), 24px)' }}>
         <header className="pt-safe flex items-center gap-3" style={{ paddingBottom: 28 }}>
           <span className="flex-1 flex gap-1.5" role="img" aria-label={result ? 'Fertig' : `Frage ${step + 1} von 3`}>
