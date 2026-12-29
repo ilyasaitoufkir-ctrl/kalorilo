@@ -9,7 +9,6 @@ import { useBroadcasts } from './hooks/useBroadcasts'
 import { useReminderSync } from './hooks/useReminders'
 import Navigation from './components/Navigation'
 import ErrorBoundary from './components/ErrorBoundary'
-import DailyBriefing from './components/DailyBriefing'
 import { formatDate } from './utils/calculations'
 import type { TabId } from './types'
 
@@ -56,18 +55,12 @@ function MainApp() {
   const profile            = useStore((s) => s.profile)
   const activeTab          = useStore((s) => s.activeTab)
   const setActiveTab       = useStore((s) => s.setActiveTab)
-  const lastBriefingDate   = useStore((s) => s.lastBriefingDate)
-  const setLastBriefingDate = useStore((s) => s.setLastBriefingDate)
 
   useDarkMode()
   useWhoopSync()
   useFirestoreSync(null)
   useBroadcasts(null)
   useReminderSync()
-
-  const today = new Date().toISOString().split('T')[0]
-  const hour  = new Date().getHours()
-  const showBriefing = !!profile && hour >= 6 && lastBriefingDate !== today
 
   // Erinnerung angetippt: beim Start über die Adresse, bei offener App als Nachricht vom Service Worker
   useEffect(() => {
@@ -115,10 +108,6 @@ function MainApp() {
         <Onboarding />
       </Suspense>
     )
-  }
-
-  if (showBriefing) {
-    return <DailyBriefing onDismiss={() => setLastBriefingDate(today)} />
   }
 
   const tab = activeTab as string

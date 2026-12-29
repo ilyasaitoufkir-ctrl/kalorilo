@@ -130,18 +130,9 @@ interface AppState {
   nutritionPlan: string | null
   setNutritionPlan: (plan: string) => void
 
-  // Daily briefing shown once per day
-  lastBriefingDate: string
-  setLastBriefingDate: (date: string) => void
-
   // Kalo AI personality
   userPersonality: UserPersonality
   updatePersonality: (updates: Partial<UserPersonality>) => void
-
-  // Kalo conversation (separate from general AI)
-  kaloMessages: AIMessage[]
-  addKaloMessage: (msg: AIMessage) => void
-  clearKaloMessages: () => void
 
   // Portion history (photo scanner learning)
   portionHistory: Record<string, number>  // food name → typical grams
@@ -307,21 +298,11 @@ export const useStore = create<AppState>()(
       nutritionPlan: null,
       setNutritionPlan: (plan) => set({ nutritionPlan: plan }),
 
-      lastBriefingDate: '',
-      setLastBriefingDate: (date) => set({ lastBriefingDate: date }),
-
       // Kalo personality
       userPersonality: DEFAULT_PERSONALITY,
       updatePersonality: (updates) => set((s) => ({
         userPersonality: { ...s.userPersonality, ...updates },
       })),
-
-      // Kalo messages (separate chat history)
-      kaloMessages: [],
-      addKaloMessage: (msg) => set((s) => ({
-        kaloMessages: [...s.kaloMessages.slice(-150), msg],
-      })),
-      clearKaloMessages: () => set({ kaloMessages: [] }),
 
       // Portion history
       portionHistory: {},
@@ -357,12 +338,12 @@ export const useStore = create<AppState>()(
         profile: null, calorieGoal: DEFAULT_CALORIE_GOAL,
         goals: EMPTY_GOALS, dayChecks: {}, weekPlan: null,
         foodLogs: [], activityLogs: [], weightHistory: [], waterLogs: [],
-        customRecipes: [], aiMessages: [], kaloMessages: [], whoopData: null,
+        customRecipes: [], aiMessages: [], whoopData: null,
         cheatDays: [], beforeAfterPhotos: [], weeklyPlans: [],
         apiKeys: defaultApiKeys, activeTab: 'home',
         whoopTokens: null, whoopHistory: [], whoopLastSyncAt: 0, whoopSyncError: '', groupIds: [],
         userPersonality: DEFAULT_PERSONALITY, portionHistory: {},
-        trainingPlan: null, nutritionPlan: null, recentScans: [], lastBriefingDate: '',
+        trainingPlan: null, nutritionPlan: null, recentScans: [],
       }),
 
       getFoodLogsForDate: (date) => get().foodLogs.filter((l) => l.date === date),
@@ -495,11 +476,9 @@ export const useStore = create<AppState>()(
         coachingProfile: state.coachingProfile,
         recentScans: state.recentScans,
         userPersonality: state.userPersonality,
-        kaloMessages: state.kaloMessages,
         portionHistory: state.portionHistory,
         trainingPlan: state.trainingPlan,
         nutritionPlan: state.nutritionPlan,
-        lastBriefingDate: state.lastBriefingDate,
       }),
     }
   )

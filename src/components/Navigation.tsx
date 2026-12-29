@@ -6,7 +6,7 @@ const TABS: { id: TabId; icon: React.ElementType; label: string }[] = [
   { id: 'home',    icon: Home,     label: 'Start'  },
   { id: 'food',    icon: Utensils, label: 'Essen'  },
   { id: 'sport',   icon: Dumbbell, label: 'Sport'  },
-  { id: 'ai',      icon: Leaf,     label: 'Kalo'   },
+  { id: 'ai',      icon: Leaf,     label: 'Coach'  },
   { id: 'profile', icon: User,     label: 'Profil' },
 ]
 
