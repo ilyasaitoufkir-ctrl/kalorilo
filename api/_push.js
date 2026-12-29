@@ -4,16 +4,29 @@
  */
 import { generateVAPIDKeys, sendNotification } from 'web-push'
 
-const URL_  = process.env.KV_REST_API_URL   || process.env.UPSTASH_REDIS_REST_URL
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
+/**
+ * Vercel kann den Namen beim Verbinden einen Vorsatz geben, etwa STORAGE_KV_REST_API_URL.
+ * Adresse und Token müssen deshalb denselben Vorsatz haben.
+ */
+export function findStorage(env) {
+  for (const [url, token] of [['KV_REST_API_URL', 'KV_REST_API_TOKEN'], ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']]) {
+    for (const name of Object.keys(env).filter((k) => k.endsWith(url)).sort((a, b) => a.length - b.length)) {
+      const key = name.slice(0, -url.length) + token
+      if (env[name]?.startsWith('https://') && env[key]) return { url: env[name], token: env[key] }
+    }
+  }
+  return null
+}
+
+const storage = findStorage(process.env)
 
 export const DEVICES = 'kalorilo:devices'
-export const storageReady = () => !!(URL_ && TOKEN)
+export const storageReady = () => !!storage
 
 export async function redis(...command) {
-  const res  = await fetch(URL_, {
+  const res  = await fetch(storage.url, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${storage.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(command.map(String)),
   })
   const data = await res.json()
